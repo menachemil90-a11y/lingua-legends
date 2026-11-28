@@ -1,0 +1,39 @@
+# Render Blueprint (optional). Creating it does nothing by itself: the owner applies it in the
+# Render dashboard (New → Blueprint) after reviewing the plan. Both services use the FREE plan;
+# do not change the plan without the owner's approval. Secret values are entered in the dashboard
+# (sync: false) and are never stored here. See HANDOFF.md §2–§3 and §11.
+services:
+  - type: web
+    name: lingua-legends-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVER_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: STORE
+        value: memory
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RANKED_POOL_FILE
+        sync: false
+
+  - type: web
+    name: lingua-legends-web
+    runtime: static
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @lingua/web build
+    staticPublishPath: ./apps/web/dist
+    envVars:
+      - key: VITE_MULTIPLAYER_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false

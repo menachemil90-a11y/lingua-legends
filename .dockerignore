@@ -1,0 +1,15 @@
+# Keep the build context small and free of anything private.
+.git
+**/node_modules
+**/dist
+private
+*.private.json
+*.private.sql
+.env
+.env.*
+!.env.example
+data
+apps/server/data
+apps/web/test-results
+apps/web/playwright-report
+**/*.log
