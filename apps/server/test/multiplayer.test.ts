@@ -145,7 +145,8 @@ describe('private room Word Battle', () => {
     const found = await a.waitFor('MATCH_FOUND');
     await b.waitFor('MATCH_FOUND');
     c.send({ type: 'ROOM_JOIN', code: room.code });
-    expect((await c.waitFor('ERROR')).code).toBe('ROOM_NOT_FOUND');
+    // The room started as soon as it was full; a late friend is told it is full, not that it never existed.
+    expect((await c.waitFor('ERROR')).code).toBe('ROOM_FULL');
     a.send({ type: 'READY', matchId: found.matchId });
     b.send({ type: 'READY', matchId: found.matchId });
     await a.waitFor('ROUND_START', () => true, 9000);
@@ -183,6 +184,25 @@ describe('Grammar Race rooms', () => {
     for (const p of [a, b]) p.send({ type: 'MATCH_LEAVE', matchId: found.matchId });
     const end = await c.waitFor('MATCH_END', () => true, 9000);
     expect(end.winnerId).toBe(c.playerId);
+  }, 30_000);
+});
+
+describe('full rooms', () => {
+  it('starts a co-op room automatically with 4 players and tells a fifth friend it is full', async () => {
+    const [a, b, c, d, e] = await Promise.all(['Ana', 'Ben', 'Cai', 'Dov', 'Eli'].map((n) => client(n)));
+    a!.send({ type: 'ROOM_CREATE', mode: 'escape-room', bracket: 'foundation' });
+    const room = await a!.waitFor('ROOM_STATE', (m) => m.members.length === 1);
+    for (const p of [b!, c!]) p.send({ type: 'ROOM_JOIN', code: room.code });
+    await a!.waitFor('ROOM_STATE', (m) => m.members.length === 3);
+    d!.send({ type: 'ROOM_JOIN', code: room.code });
+    const found = await d!.waitFor('MATCH_FOUND');
+    expect(found.players).toHaveLength(4);
+    e!.send({ type: 'ROOM_JOIN', code: room.code });
+    expect((await e!.waitFor('ERROR', (x) => x.code === 'ROOM_FULL')).code).toBe('ROOM_FULL');
+    for (const p of [a!, b!, c!, d!]) p.send({ type: 'READY', matchId: found.matchId });
+    const start = await c!.waitFor('MATCH_START');
+    expect(start.players).toHaveLength(4);
+    expect(start.players.every((p) => !p.isBot)).toBe(true);
   }, 30_000);
 });
 

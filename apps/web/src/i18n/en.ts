@@ -604,7 +604,7 @@ export const en = {
   'error.server': 'Server error: {msg}',
   'error.network': 'Network unavailable.',
   'error.roomNotFound': 'Room not found or expired.',
-  'error.roomFull': 'That room is already full.',
+  'error.roomFull': 'That room is already full or its game has started.',
   'error.rankedUnavailable': 'Ranked play is not available on this server yet. Casual matches and private rooms still work.',
   'tactic.title': 'Battle tactic',
   'tactic.intro': "Pick a style before the match. Both players see each other's tactic. None is stronger overall — each suits a different way of playing.",

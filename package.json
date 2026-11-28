@@ -21,8 +21,9 @@
     "content:validate": "tsx scripts/validate-content.ts",
     "db:test": "bash scripts/test-migrations.sh",
     "format": "prettier --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm content:validate && pnpm build",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm content:validate && pnpm build && pnpm bundle:check",
     "content:export": "tsx scripts/export-content-sql.ts",
+    "bundle:check": "tsx scripts/check-client-bundle.ts",
     "ranked:validate": "tsx scripts/ranked-pool.ts validate",
     "ranked:export-sql": "tsx scripts/ranked-pool.ts export-sql",
     "ranked:build": "tsx scripts/ranked-pool.ts build"

@@ -114,6 +114,8 @@ export function roomCapacity(mode: OnlineModeId): number {
 export class Rooms {
   private rooms = new Map<string, Room>();
   private byPlayer = new Map<string, string>();
+  /** Codes of rooms that already started, so a late friend hears "full" instead of "not found". */
+  private started = new Map<string, number>();
   private timer: ReturnType<typeof setInterval>;
 
   constructor(
@@ -149,6 +151,7 @@ export class Rooms {
 
   async join(playerId: string, code: string): Promise<string | null> {
     const room = this.rooms.get(code);
+    if (!room && (this.started.get(code) ?? 0) > Date.now()) return 'ROOM_FULL';
     if (!room || room.status === 'closed' || room.expiresAt < Date.now()) return 'ROOM_NOT_FOUND';
     if (room.members.includes(playerId)) {
       this.broadcast(room);
@@ -180,6 +183,7 @@ export class Rooms {
     room.status = 'in-match';
     this.broadcast(room);
     const members = room.members.slice();
+    this.started.set(room.code, Date.now() + 15 * 60_000);
     this.close(room);
     await this.matches.create({ playerIds: members, mode: room.mode, queue: 'private', bracket: room.bracket, ...(room.escapeRoomId ? { escapeRoomId: room.escapeRoomId } : {}) });
   }
@@ -223,6 +227,7 @@ export class Rooms {
 
   private sweep(): void {
     const now = Date.now();
+    for (const [code, until] of this.started) if (until < now) this.started.delete(code);
     for (const room of [...this.rooms.values()]) {
       if (room.expiresAt < now) {
         for (const m of room.members) this.hub.send(m, this.state(room, 'closed'));

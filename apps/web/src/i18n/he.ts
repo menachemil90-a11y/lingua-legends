@@ -606,7 +606,7 @@ export const he: Record<MessageKey, string> = {
   'error.server': 'שגיאת שרת: {msg}',
   'error.network': 'אין חיבור לרשת.',
   'error.roomNotFound': 'החדר לא נמצא או שפג תוקפו.',
-  'error.roomFull': 'החדר כבר מלא.',
+  'error.roomFull': 'החדר כבר מלא או שהמשחק בו כבר התחיל.',
   'error.rankedUnavailable': 'משחק מדורג עדיין לא זמין בשרת הזה. משחקים רגילים וחדרים פרטיים עובדים כרגיל.',
   'tactic.title': 'טקטיקת קרב',
   'tactic.intro': 'בחרו סגנון לפני המשחק. כל שחקן רואה את הטקטיקה של היריב. אף אחת אינה חזקה יותר באופן כללי — כל אחת מתאימה לסגנון משחק אחר.',
