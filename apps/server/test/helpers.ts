@@ -26,10 +26,12 @@ export class TestClient {
   constructor(
     private readonly port: number,
     public readonly token: string,
+    /** Browser Origin header; the Android app sends https://localhost (Capacitor). */
+    private readonly origin = 'http://localhost:5173',
   ) {}
 
   async connect(): Promise<this> {
-    this.ws = new WebSocket(`ws://127.0.0.1:${this.port}/ws`, { headers: { origin: 'http://localhost:5173' } });
+    this.ws = new WebSocket(`ws://127.0.0.1:${this.port}/ws`, { headers: { origin: this.origin } });
     this.ws.on('message', (raw) => {
       const msg = JSON.parse(raw.toString()) as ServerMessage;
       this.messages.push(msg);

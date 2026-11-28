@@ -7,8 +7,11 @@ const schema = z.object({
   HOST: z.string().default('0.0.0.0'),
   /** HMAC secret for guest session tokens. REQUIRED in production (>= 32 chars). */
   SERVER_SECRET: z.string().min(32).optional(),
-  /** Comma-separated list of allowed browser origins. */
-  ALLOWED_ORIGINS: z.string().default('http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173'),
+  /**
+   * Comma-separated list of allowed browser origins (exact match). The Android app (Capacitor,
+   * androidScheme "https") always sends `https://localhost`, so production lists it next to the website.
+   */
+  ALLOWED_ORIGINS: z.string().default('http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173,https://localhost'),
   DATA_DIR: z.string().default('./data'),
   /** "memory" (with JSON snapshot) for local dev, "supabase" for production persistence. */
   STORE: z.enum(['memory', 'supabase']).default('memory'),

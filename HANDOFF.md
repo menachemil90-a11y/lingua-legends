@@ -106,7 +106,7 @@ settings or in a local `.env` that is never committed.
    Render, other secrets entered in the dashboard) and the static web app (free). Applying it is a dashboard action by
    the owner (New → Blueprint); review the plan first and do not change it to a paid plan without approval.
 6. **Permissions:** access to the GitHub repository (read) and the hosting account.
-7. **Environment variables:** `NODE_ENV=production`, `PORT` (often injected by the host), `SERVER_SECRET` (random, ≥ 32 characters — generate with `openssl rand -hex 32`), `ALLOWED_ORIGINS` (comma-separated, e.g. `https://lingua-legends.pages.dev`), optional `STORE=supabase` + `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (+ `SUPABASE_JWT_SECRET` for legacy keys). Leave `MAX_CONNECTIONS_PER_IP` and `GUEST_TOKENS_PER_MINUTE` at defaults.
+7. **Environment variables:** `NODE_ENV=production`, `PORT` (often injected by the host), `SERVER_SECRET` (random, ≥ 32 characters — generate with `openssl rand -hex 32`), `ALLOWED_ORIGINS` (comma-separated, exact match: `https://lingua-legends.pages.dev,https://localhost` — the second entry is the Android app's fixed Capacitor origin), optional `STORE=supabase` + `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (+ `SUPABASE_JWT_SECRET` for legacy keys). Leave `MAX_CONNECTIONS_PER_IP` and `GUEST_TOKENS_PER_MINUTE` at defaults.
 8. **Commands:** none beyond the build/start commands above.
 9. **Configuration:** with `STORE=memory` (default) all online data resets on every restart/deploy — acceptable only for testing. Use Supabase for anything real.
 10. **Verification:** `curl https://<server>/health` → `{"ok":true,...}`. Then open the web app with the server URL configured, open the same private-room invite link in two browsers and play a round.

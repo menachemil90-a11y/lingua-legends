@@ -26,6 +26,7 @@ export async function initAndroid(): Promise<void> {
   await App.addListener('backButton', () => {
     const nav = useNav.getState();
     const action = backAction({ dialogOpen: !!openDialog(), screen: nav.current.id, depth: nav.stack.length });
+    document.documentElement.dataset.lastBack = action;
     if (action === 'close-dialog') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     else if (action === 'leave-match') window.dispatchEvent(new CustomEvent('ll:request-leave'));
     else if (action === 'back') nav.back();
@@ -56,8 +57,17 @@ export async function initAndroid(): Promise<void> {
     immersive = want;
     void (want ? SystemBars.hide() : SystemBars.show()).catch(() => {});
   };
+  // Markers for the emulator smoke test (no behaviour depends on them).
+  const mark = (screen: string, depth: number) => {
+    document.documentElement.dataset.screen = screen;
+    document.documentElement.dataset.depth = String(depth);
+  };
   applyBars(useNav.getState().current.id);
-  useNav.subscribe((s) => applyBars(s.current.id));
+  mark(useNav.getState().current.id, useNav.getState().stack.length);
+  useNav.subscribe((s) => {
+    applyBars(s.current.id);
+    mark(s.current.id, s.stack.length);
+  });
 
   // The web app has rendered its first frame: replace the splash with the lobby.
   requestAnimationFrame(() => void SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {}));

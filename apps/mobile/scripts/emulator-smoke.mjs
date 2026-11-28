@@ -45,7 +45,44 @@ const shot = async (name) => writeFileSync(join(out, `${name}.png`), await devic
 
 // Each check records pass/fail and the run continues, so one CI run shows the whole picture.
 const results = [];
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`timed out after ${ms} ms`)), ms))]);
+let deviceGone = false;
+/** Cheap diagnostics first (page state, focus, process, logcat), the screenshot last — each step bounded. */
+async function diagnose(name) {
+  const probe = async (label, fn) => {
+    try {
+      step(`   ${label}: ${await withTimeout(fn(), 8000)}`);
+    } catch (e) {
+      step(`   ${label}: <${String(e.message).split('\n')[0]}>`);
+      if (/Device is closed/.test(String(e.message))) deviceGone = true;
+    }
+  };
+  await probe('page', async () =>
+    JSON.stringify(
+      await page.evaluate(() => {
+        const d = document.documentElement.dataset;
+        return { href: location.href, vis: document.visibilityState, native: d.native ?? 'missing', screen: d.screen, depth: d.depth, lastBack: d.lastBack ?? 'none', backEvents: window.__llBacks ?? 'n/a', title: document.querySelector('.page__title')?.textContent ?? '', play: !!document.querySelector('[data-testid="play"]'), dialog: !!document.querySelector('.dialog-backdrop') };
+      }),
+    ),
+  );
+  if (deviceGone) return;
+  await probe('focus', () => shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -2"));
+  await probe('pid', () => shell(`pidof ${PKG} || echo 'not running'`));
+  await probe('logcat', async () => {
+    const lines = await shell("logcat -d -t 600 | grep -iE 'capacitor|chromium|AndroidRuntime|ActivityTaskManager|ActivityManager: (ANR|Process|Killing)|FATAL|backbutton|OnBackPressed|lowmemorykiller' | tail -50");
+    writeFileSync(join(out, `logcat-${name.replace(/\W+/g, '-')}.txt`), lines);
+    return `\n${lines.split('\n').map((l) => `      ${l}`).join('\n')}`;
+  });
+  await probe('screenshot', async () => {
+    await shot(`fail-${name.replace(/\W+/g, '-')}`);
+    return 'saved';
+  });
+}
 async function check(name, fn) {
+  if (deviceGone) {
+    results.push(`SKIP ${name}: device connection lost earlier`);
+    return;
+  }
   try {
     await fn();
     results.push(`PASS ${name}`);
@@ -53,18 +90,14 @@ async function check(name, fn) {
   } catch (e) {
     results.push(`FAIL ${name}: ${String(e.message).split('\n')[0]}`);
     step(`✗ ${name}: ${String(e.message).split('\n')[0]}`);
-    await shot(`fail-${name.replace(/\W+/g, '-')}`).catch(() => {});
-    const diag = await page
-      ?.evaluate(() => ({ href: location.href, vis: document.visibilityState, native: document.documentElement.dataset.native ?? 'missing', title: document.querySelector('.page__title')?.textContent ?? '', play: !!document.querySelector('[data-testid="play"]'), dialog: !!document.querySelector('.dialog-backdrop') }))
-      .catch((err) => ({ error: String(err) }));
-    step(`   page: ${JSON.stringify(diag)}`);
-    step(`   focus: ${await shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -2")}`);
+    await diagnose(name);
   }
 }
 
 // 1. Cold start
 await shell(`am force-stop ${PKG}`);
 await shell(`pm clear ${PKG}`);
+await shell('logcat -c');
 const t0 = Date.now();
 await shell(`am start -W -n ${PKG}/.MainActivity`);
 let page = await attach();
@@ -87,9 +120,15 @@ await page.waitForSelector('[data-testid="play"]', { timeout: 30_000 });
 await shot('02-lobby');
 
 await check('hardware back returns from a screen to the lobby', async () => {
+  // Count the document "backbutton" events Capacitor fires when the native back reaches the web layer.
+  await page.evaluate(() => {
+    window.__llBacks = 0;
+    document.addEventListener('backbutton', () => (window.__llBacks += 1));
+  });
   await page.locator('.profile-chip').click();
-  await page.waitForSelector('.page__title', { timeout: 10_000 });
+  await page.waitForFunction(() => document.documentElement.dataset.screen === 'profile', null, { timeout: 10_000 });
   await sleep(800);
+  step(`   before back: focus ${await shell("dumpsys window | grep -E 'mCurrentFocus' | head -1")}`);
   await shell('input keyevent KEYCODE_BACK');
   await page.waitForSelector('[data-testid="play"]', { timeout: 10_000 });
 });
@@ -131,11 +170,11 @@ await check('an invitation deep link opens the room screen', async () => {
   await shot('07-deep-link');
 });
 
-const crashed = await shell(`logcat -d -b crash | grep -c ${PKG} || true`);
+const crashed = deviceGone ? 'unknown (device lost)' : await withTimeout(shell(`logcat -d -b crash | grep -c ${PKG} || true`), 10_000).catch((e) => `unknown (${e.message})`);
 writeFileSync(join(out, 'log.txt'), `${log.join('\n')}\n\nRESULTS:\n${results.join('\n')}\n\nERRORS:\n${errors.join('\n')}\n\ncrash buffer mentions: ${crashed}\n`);
 step(`RESULTS:\n${results.join('\n')}`);
-await device.close();
-if (errors.length || Number(crashed) > 0 || results.some((r) => r.startsWith('FAIL'))) {
+await device.close().catch(() => {});
+if (errors.length || deviceGone || Number(crashed) > 0 || results.some((r) => r.startsWith('FAIL'))) {
   console.error(`Smoke test FAILED: ${errors.length} page errors, crash buffer mentions: ${crashed}\n${errors.join('\n')}`);
   process.exit(1);
 }
