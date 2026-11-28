@@ -26,6 +26,7 @@ export const en = {
   'common.minutes': '{n} min',
   'common.copy': 'Copy',
   'common.copyFailed': 'Copying is blocked here — select and copy it yourself: {text}',
+  'app.openInApp': 'Have the Android app? Open this invitation in it',
   'common.copied': 'Copied!',
   'common.share': 'Share',
   'common.done': 'Done',

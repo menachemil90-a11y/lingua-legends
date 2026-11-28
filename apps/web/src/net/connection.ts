@@ -156,6 +156,23 @@ class Connection {
     }, delay);
   }
 
+  /**
+   * Back from the background or the network returned: if we want a connection and do not have one,
+   * try again now instead of waiting for the backoff timer.
+   */
+  wake(): void {
+    if (!this.wanted || this.isConnected()) return;
+    if (this.ws && this.ws.readyState !== WebSocket.CLOSED) {
+      // A socket that survived a long sleep may be half-open; let the server snapshot resume it.
+      if (this.ws.readyState === WebSocket.OPEN) this.send({ type: 'PING', clientTime: Date.now() });
+      return;
+    }
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.attempts = 0;
+    void this.connect();
+  }
+
   disconnect(): void {
     this.wanted = false;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);

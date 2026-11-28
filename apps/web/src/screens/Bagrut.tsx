@@ -17,6 +17,7 @@ import { usePlayer } from '../state/player';
 import { useNav } from '../state/nav';
 import { QuizSession } from './Learning';
 import { toast } from '../design';
+import { speak, speechAvailable, stopSpeaking } from '../native/speech';
 
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -140,11 +141,11 @@ function SpeakingPractice({ task }: { task: OpenTask }) {
   const [phase, setPhase] = useState<'idle' | 'prep' | 'speak' | 'done'>('idle');
   const [left, setLeft] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const ttsAvailable = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const ttsAvailable = speechAvailable();
   useEffect(() => () => {
     if (timer.current) clearInterval(timer.current);
-    if (ttsAvailable) window.speechSynthesis.cancel();
-  }, [ttsAvailable]);
+    stopSpeaking();
+  }, []);
   const run = (seconds: number, nextPhase: 'speak' | 'done') => {
     setLeft(seconds);
     if (timer.current) clearInterval(timer.current);
@@ -164,11 +165,7 @@ function SpeakingPractice({ task }: { task: OpenTask }) {
   };
   const listen = () => {
     if (!ttsAvailable || !task.listeningScript) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(task.listeningScript);
-    u.lang = 'en-US';
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
+    void speak(task.listeningScript, 0.95);
   };
   return (
     <div className="stack">

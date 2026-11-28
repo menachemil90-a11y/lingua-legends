@@ -9,6 +9,7 @@ import { sfx } from './audio/sfx';
 import { VisualCue } from './games/shared/components';
 import { Backdrop, type BackdropTheme } from './art/Backdrop';
 import { usePlayer } from './state/player';
+import { openInvite, parseInvite } from './native/invites';
 import { Lobby } from './screens/Lobby';
 
 /*
@@ -297,18 +298,11 @@ export function App() {
     };
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
-    // Invitation links: ?room=CODE
-    const params = new URLSearchParams(window.location.search);
-    const room = params.get('room')?.toUpperCase();
-    if (room && /^[A-Z0-9]{6}$/.test(room)) {
+    // Invitation links: ?room=CODE or ?tournament=CODE
+    const invite = parseInvite(window.location.href);
+    if (invite) {
       history.replaceState(null, '', window.location.pathname);
-      useNav.getState().go({ id: 'online', mode: 'word-battle', flow: 'room', bracket: 'core', roomCode: room });
-    }
-    // Tournament invitations: ?tournament=CODE
-    const tcode = params.get('tournament')?.toUpperCase();
-    if (tcode && /^[A-Z0-9]{6}$/.test(tcode)) {
-      history.replaceState(null, '', window.location.pathname);
-      useNav.getState().go({ id: 'tournament', tab: 'friends', code: tcode });
+      openInvite(invite);
     }
     const offline = () => toast(t('offline.notice'));
     window.addEventListener('offline', offline);

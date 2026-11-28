@@ -4,12 +4,14 @@ import { BRACKET_LEVELS, BRACKETS, bracketForLevel, QUEUE_MODE_IDS, type Bracket
 import { recommendedLevel } from '@lingua/learning';
 import { Icon } from '../art/icons';
 import { Hero } from '../art/Art';
-import { BotBadge, Button, Chip, Panel, Segmented, StateMessage, copyText, toast } from '../design';
+import { BotBadge, Button, Chip, Panel, Segmented, StateMessage, toast } from '../design';
 import { useT, type MessageKey } from '../i18n';
 import { sfx } from '../audio/sfx';
 import { CUP_ROUNDS, cupRound, cupStatus, usePlayer } from '../state/player';
 import { useNav } from '../state/nav';
 import { connection, useConnection } from '../net/connection';
+import { inviteLink } from '../native/invites';
+import { shareLink } from '../native/share';
 
 const CUP_TIERS: Record<'standard' | 'hard', BotTier[]> = {
   standard: ['rookie', 'adept', 'veteran'],
@@ -220,7 +222,7 @@ function Friends({ initialCode }: { initialCode?: string }) {
   }
 
   const name = (id: string | null) => (id ? (tour.players.find((p) => p.playerId === id)?.nickname ?? '—') : '—');
-  const inviteUrl = `${window.location.origin}${window.location.pathname}?tournament=${tour.code}`;
+  const inviteUrl = inviteLink({ kind: 'tournament', code: tour.code });
   const isHost = tour.hostId === me;
 
   return (
@@ -234,7 +236,7 @@ function Friends({ initialCode }: { initialCode?: string }) {
           <strong className="display en num" data-testid="tournament-code">
             {tour.code}
           </strong>
-          <Button size="sm" icon="share" onClick={() => void copyText(inviteUrl, { copied: t('common.copied'), failed: t('common.copyFailed', { text: inviteUrl }) })}>
+          <Button size="sm" icon="share" onClick={() => void shareLink({ title: 'Lingua Legends', text: t('tournament.title'), url: inviteUrl, copied: t('common.copied'), failed: t('common.copyFailed', { text: inviteUrl }) })}>
             {t('room.shareLink')}
           </Button>
         </div>

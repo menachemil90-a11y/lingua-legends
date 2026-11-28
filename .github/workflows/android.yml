@@ -1,0 +1,171 @@
+# Builds the Android app (Capacitor) from the same web build as the website, and smoke-tests the
+# installed APK on an emulator. Free on GitHub-hosted runners for public repositories.
+#
+# Artifacts:
+#   lingua-legends-android-debug   — installable test APK (debug-signed)
+#   lingua-legends-android-release — signed APK + AAB, ONLY when the signing secrets exist:
+#       ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   emulator-smoke                 — screenshots and log from the emulator run
+# Nothing is published to any store.
+name: Android
+
+on:
+  push:
+    branches: [ccr-b8d1c792-u9m2bv]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LL_VERSION_CODE: ${{ github.run_number }}
+      LL_VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the game (same build as the website)
+        env:
+          # Optional repository variables; empty means "offline/bots only until a server exists".
+          VITE_MULTIPLAYER_URL: ${{ vars.VITE_MULTIPLAYER_URL }}
+          VITE_PUBLIC_WEB_URL: ${{ vars.VITE_PUBLIC_WEB_URL }}
+        run: pnpm --filter @lingua/web build
+
+      - name: Check the bundle has no ranked keys or server secrets
+        run: pnpm bundle:check
+
+      - name: Copy the build into the Android project
+        run: pnpm --filter @lingua/mobile exec cap sync android
+
+      # A stable debug key lets testers install new builds over old ones (until the cache expires).
+      - name: Restore debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lingua-legends-debug-keystore-v1
+
+      - name: Build debug APK
+        working-directory: apps/mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Build signed release APK + AAB (only with signing secrets)
+        id: release
+        working-directory: apps/mobile/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          LL_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          LL_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          LL_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "No signing secrets configured: skipping the signed release build."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export LL_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          rm -f "$RUNNER_TEMP/release.jks"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Collect outputs
+        run: |
+          mkdir -p out
+          cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk "out/lingua-legends-$LL_VERSION_NAME-debug.apk"
+          if [ "${{ steps.release.outputs.signed }}" = "true" ]; then
+            mkdir -p out-release
+            cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "out-release/lingua-legends-$LL_VERSION_NAME.apk"
+            cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab "out-release/lingua-legends-$LL_VERSION_NAME.aab"
+          fi
+          ls -la out out-release 2>/dev/null || true
+          unzip -l "out/lingua-legends-$LL_VERSION_NAME-debug.apk" | grep -E "assets/public/index.html|classes.dex|AndroidManifest.xml"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lingua-legends-android-debug
+          path: out/*.apk
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: steps.release.outputs.signed == 'true'
+        with:
+          name: lingua-legends-android-release
+          path: out-release/*
+          retention-days: 30
+
+  emulator-smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies (Playwright drives the app's WebView over adb)
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lingua-legends-android-debug
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and smoke-test on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install -r apk/*.apk
+            node apps/mobile/scripts/emulator-smoke.mjs emulator-results
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-smoke
+          path: emulator-results
+          retention-days: 30

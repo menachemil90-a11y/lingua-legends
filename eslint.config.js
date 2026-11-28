@@ -10,6 +10,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/coverage/**',
       'apps/web/public/**',
+      // Native Android project (Gradle, generated files and the copied web build).
+      'apps/mobile/android/**',
       'apps/web/test-results/**',
       'apps/web/playwright-report/**',
     ],

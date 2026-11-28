@@ -1,0 +1,24 @@
+{
+  "name": "@lingua/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Android app shell (Capacitor). The game itself is the @lingua/web build, bundled inside the APK.",
+  "type": "module",
+  "scripts": {
+    "android:assets": "node scripts/android-assets.mjs",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "8.0.2",
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/keyboard": "8.0.6",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/splash-screen": "8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

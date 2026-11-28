@@ -8,6 +8,9 @@ import { useNav } from '../state/nav';
 import { connection, useConnection } from '../net/connection';
 import { quickPlayParams } from './Lobby';
 import { escapeRoomById } from '@lingua/content';
+import { appIntentLink, inviteLink } from '../native/invites';
+import { isAndroidBrowser } from '../native/platform';
+import { shareLink } from '../native/share';
 
 function escapeTitle(id: string, lang: string): string {
   const r = escapeRoomById(id);
@@ -129,7 +132,7 @@ export function Online({
     );
   }
 
-  const inviteUrl = room ? `${window.location.origin}${window.location.pathname}?room=${room.code}` : '';
+  const inviteUrl = room ? inviteLink({ kind: 'room', code: room.code }) : '';
   return (
     <div className="page online">
       <div className="page__head">
@@ -142,6 +145,11 @@ export function Online({
           </Chip>
         )}
       </div>
+      {roomCode && !room && isAndroidBrowser() && (
+        <a className="btn btn--sm app-open" href={appIntentLink({ kind: 'room', code: roomCode }, window.location.href)} data-testid="open-in-app">
+          {t('app.openInApp')}
+        </a>
+      )}
       {!room ? (
         <div className="grid-auto">
           <Panel title={t('room.create')}>
@@ -195,8 +203,13 @@ export function Online({
                   size="sm"
                   icon="share"
                   onClick={() => {
-                    if (navigator.share) void navigator.share({ title: 'Lingua Legends', text: t('friends.invited', { name: '', mode: t(`mode.${room.mode}` as MessageKey) }), url: inviteUrl }).catch(() => {});
-                    else void copyText(inviteUrl, { copied: t('common.copied'), failed: t('common.copyFailed', { text: inviteUrl }) });
+                    void shareLink({
+                      title: 'Lingua Legends',
+                      text: t('friends.invited', { name: '', mode: t(`mode.${room.mode}` as MessageKey) }),
+                      url: inviteUrl,
+                      copied: t('common.copied'),
+                      failed: t('common.copyFailed', { text: inviteUrl }),
+                    });
                   }}
                 >
                   {t('room.shareLink')}

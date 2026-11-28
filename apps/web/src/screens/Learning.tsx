@@ -11,23 +11,19 @@ import { usePlayer } from '../state/player';
 import { useNav } from '../state/nav';
 import { uid } from '../state/storage';
 import { Explanation, Prompt } from '../games/shared/components';
+import { speak, speechAvailable } from '../native/speech';
 
-const ttsAvailable = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 
 /** Plays a listening script with the browser's on-device text-to-speech (free, no data sent by us). */
 export function ListenControl({ script, revealed }: { script: string; revealed: boolean }) {
   const t = useT();
   const [plays, setPlays] = useState(0);
-  const speak = (rate: number) => {
-    if (!ttsAvailable()) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(script);
-    u.lang = 'en-US';
-    u.rate = rate;
-    window.speechSynthesis.speak(u);
+  const play = (rate: number) => {
+    if (!speechAvailable()) return;
+    void speak(script, rate);
     setPlays((n) => n + 1);
   };
-  if (!ttsAvailable()) {
+  if (!speechAvailable()) {
     return (
       <div className="stack">
         <p className="tiny muted">{t('listening.unavailable')}</p>
@@ -40,10 +36,10 @@ export function ListenControl({ script, revealed }: { script: string; revealed: 
   return (
     <div className="listen">
       <div className="row">
-        <Button variant="secondary" icon="volume" onClick={() => speak(0.95)} data-testid="listen-play">
+        <Button variant="secondary" icon="volume" onClick={() => play(0.95)} data-testid="listen-play">
           {plays ? t('listening.again') : t('listening.play')}
         </Button>
-        <Button size="sm" variant="ghost" icon="hourglass" onClick={() => speak(0.7)}>
+        <Button size="sm" variant="ghost" icon="hourglass" onClick={() => play(0.7)}>
           {t('listening.slow')}
         </Button>
       </div>
@@ -97,7 +93,7 @@ export function QuizSession({
       ...(g.errorCategory ? { errorCategory: g.errorCategory } : {}),
     });
     // Without real audio the learner read the script, so it must not count as listening evidence.
-    if (item.listen && !ttsAvailable()) ev.primarySkill = 'reading';
+    if (item.listen && !speechAvailable()) ev.primarySkill = 'reading';
     recordLearning([ev]);
   };
   const next = () => {

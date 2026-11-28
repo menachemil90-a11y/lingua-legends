@@ -28,6 +28,7 @@ export const he: Record<MessageKey, string> = {
   'common.minutes': '{n} דק׳',
   'common.copy': 'העתקה',
   'common.copyFailed': 'ההעתקה חסומה כאן — סמנו והעתיקו בעצמכם: {text}',
+  'app.openInApp': 'יש לכם את אפליקציית Android? פתחו את ההזמנה בה',
   'common.copied': 'הועתק!',
   'common.share': 'שיתוף',
   'common.done': 'סיום',

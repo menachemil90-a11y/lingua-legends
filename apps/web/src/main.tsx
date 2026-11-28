@@ -13,6 +13,7 @@ import { App } from './App';
 import { applyDocumentSettings } from './i18n';
 import { registerServiceWorker } from './pwa';
 import { applyPerfMode } from './perf';
+import { isNativeApp } from './native/platform';
 
 applyDocumentSettings();
 applyPerfMode();
@@ -21,4 +22,9 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
-registerServiceWorker();
+if (isNativeApp()) {
+  document.documentElement.dataset.app = 'android';
+  void import('./native/android').then((m) => m.initAndroid()).catch((e: unknown) => console.warn('Android integration failed', e));
+} else {
+  registerServiceWorker();
+}

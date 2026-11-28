@@ -128,9 +128,17 @@ class AudioEngine {
   }
 
   private onVisibility(): void {
+    this.setForeground(globalThis.document?.visibilityState !== 'hidden');
+  }
+
+  /**
+   * The app went to the background (or came back). Browsers report this through visibilitychange;
+   * the Android app also calls it from the native pause/resume events, which are more reliable.
+   */
+  setForeground(active: boolean): void {
     const ctx = this.ctx;
     if (!ctx) return;
-    if (globalThis.document?.visibilityState === 'hidden') {
+    if (!active) {
       if (ctx.state === 'running') {
         this.hiddenSuspend = true;
         this.stopMusicLoop();
