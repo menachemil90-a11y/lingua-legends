@@ -30,6 +30,10 @@ CEFR A1–C2, Israeli 5-unit Bagrut preparation, and real authoritative multipla
 | Deployment files — server `Dockerfile` (non-root, health check), `render.yaml` (free plan), static `_headers`, client-bundle leak check (`pnpm bundle:check`) | ✅ image built and run locally; 🟡 not deployed |
 | Supabase schema + RLS | ✅ tested on local PostgreSQL; 🟡 not yet applied to a real project |
 | Registered accounts / cloud sync / AI / speech | 🟡 / ⛔ — see `HANDOFF.md` |
+| **Play options for every mode** — one Play screen: solo, vs labelled bots, **pass-and-play on one device** (Word Battle, Sentence Master, English Conquest 2–4, Debate sides), offline Champion's Cup, online casual / ranked / private / co-op; modes that need a real partner say so, and options that are not offered explain why (table in `docs/GAME_DESIGN.md`) | ✅ offline options; online options need a deployed server |
+| Server status in the clients — checking / waking up (free hosting sleeps) / down / not configured / device offline, with Retry and an offline alternative; "reconnecting" and "weak connection" banners in online matches | ✅ |
+| **Website** — https://lingua-legends.pages.dev (Cloudflare Pages, auto-deploy from the working branch) | ✅ deployed by the owner; online play there waits for a server |
+| **Android app** — Capacitor 8 (`apps/mobile`), bundled offline assets, hardware back, splash + adaptive icon, deep-link invites, share sheet, on-device TTS; APK built by GitHub Actions (`Android` workflow) with an emulator smoke test | ✅ debug APK built in CI; 🟡 release signing needs owner secrets; not tested on a physical device |
 
 ## Quick start
 
@@ -60,7 +64,8 @@ create a private room in one and open the invite link in the other.
 | `pnpm content:export` | Regenerates `supabase/seed.sql` (public items only) |
 | `pnpm db:test` | Applies migrations to a throw-away local PostgreSQL and runs the RLS test suite |
 | `pnpm build` | Production builds (`apps/web/dist`, `apps/server/dist`) |
-| `pnpm check` | lint + typecheck + test + content validation + build |
+| `pnpm check` | lint + typecheck + test + content validation + build + client-bundle leak check |
+| `pnpm --filter @lingua/mobile android:sync` | Copies the web build into the Android project (`apps/mobile/android`); APKs are built by CI (`.github/workflows/android.yml`) |
 
 ## Repository layout
 
@@ -87,11 +92,14 @@ Details: `docs/ARCHITECTURE.md`.
 ## Deployment
 
 Free-tier-friendly: static frontend (Cloudflare Pages / Netlify / Vercel / GitHub Pages) + a Node host with
-WebSockets (Render / Koyeb / any VPS) + Supabase Free. Exact steps and environment variables: **`HANDOFF.md`**.
+WebSockets (Render / Koyeb / any VPS) + Supabase Free. Exact steps and environment variables: **`HANDOFF.md`**;
+free hosting options compared (incl. Cloudflare Durable Objects): `docs/HOSTING.md`. Android builds, signing and
+install steps: `HANDOFF.md` §12.
 
 ## Current limitations
 
-- Online play is verified locally only; nothing is deployed yet.
+- Online play is verified locally only (incl. a website↔app cross-origin server test); the multiplayer server is not deployed, so the website and the app show online options as unavailable.
+- The Android app is verified in CI on an emulator only — not on a physical phone.
 - With the default `STORE=memory`, online data (ratings, friends) lives in the server process (+ a dev JSON snapshot).
 - The exam structure in Bagrut Academy is a configurable draft pending verification against the official booklet.
 - All content is original but AI-drafted (`reviewStatus: 'ai-drafted'`) and must be reviewed by a teacher.

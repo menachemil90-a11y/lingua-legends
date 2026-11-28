@@ -11,6 +11,31 @@ with a rune shield), **Nyra** (Storm Archer, crescent energy bow), **Torque** (C
 (Ember Cartographer, goggles, glowing map and compass — unlocked at level 8).
 Vehicles: Comet GT, Viper X, Aurum Royale, Ember Nova. All art is code-generated SVG (`apps/web/src/art`).
 
+## How each mode can be played
+
+Source of truth: `packages/shared/src/playOptions.ts` (the Play screen renders it). Offline options
+never need a server or an account. Bots are always labelled and never change a real rating.
+"Local" means pass-and-play on one device: a hand-off screen hides the next question, and only the
+device owner's answers count towards learning and XP.
+
+| Mode | Solo | vs bots (offline) | Local (one device) | Champion's Cup (offline) | Online casual | Online ranked | Private room |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Word Battle | — | ✓ 1v1 | ✓ 2 players | ✓ | ✓ 1v1 | ✓ 1v1* | ✓ 2 |
+| Grammar Race | — | ✓ 2–4 racers | not offered (real-time race on one screen is unfair) | ✓ | ✓ 1v1 | ✓ 1v1* | ✓ 2–4 |
+| Sentence Master | ✓ practice | ✓ 1v1 | ✓ 2 players | ✓ | ✓ 1v1 | ✓ 1v1* | ✓ 2 |
+| English Conquest | — | ✓ 2–4 seats | ✓ 2–4 players (+ bots) | — | — | — | ✓ 2–4 |
+| English Detective | ✓ cases | — | not offered (a story read alone) | — | — | — | not offered (story) |
+| Escape Room | ✓ rooms | — | — | — | — | — | ✓ co-op 2–4 |
+| Debate Arena | ✓ practice | — | ✓ 2 players, sides | — | not offered (no free-text chat between players) | — | not offered (same reason) |
+| Real Life | ✓ scenarios | — | not offered (story) | — | — | — | not offered (story) |
+
+\* Ranked needs a server with a **private** ranked pool; otherwise the server reports ranked as
+disabled and the Play screen says so and offers casual, private or offline play instead.
+
+When an online option is chosen and the server is checking, waking up (free hosting sleeps), down,
+not configured for this build, or the device is offline, the Play screen says which one, offers
+Retry where it helps, and always offers the mode's offline alternative.
+
 ## Word Battle (1v1)
 | Rule | Value (see `packages/shared/src/rules/wordBattle.ts`) |
 | --- | --- |

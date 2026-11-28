@@ -173,6 +173,28 @@ test("Champion's Cup: start a cup and play the quarter-final against a labelled 
   await expect(page.getByText(/בוט|Bot/).first()).toBeVisible();
 });
 
+test('pass-and-play Word Battle on one device: hidden hand-off, 5 rounds, final score', async ({ page }) => {
+  await skipOnboarding(page);
+  await page.locator('.lobby-tile').first().click();
+  await page.getByTestId('mode-word-battle').click();
+  await page.getByTestId('style-local').click();
+  await page.getByTestId('start-bot').click();
+  await page.getByTestId('local-name-2').fill('Noa');
+  await page.locator('.segmented button', { hasText: /^5$/ }).click();
+  await page.getByTestId('local-start').click();
+  for (let round = 0; round < 5; round++) {
+    for (let player = 0; player < 2; player++) {
+      // The hand-off screen hides the question until the next player is ready.
+      await expect(page.getByTestId('local-answer')).toHaveCount(0);
+      await page.getByTestId('local-ready').click();
+      await page.getByTestId('local-answer').first().click();
+    }
+    await expect(page.getByTestId('local-reveal')).toBeVisible();
+    await page.getByTestId('local-next').click();
+  }
+  await expect(page.getByTestId('local-end')).toContainText('Noa');
+});
+
 test('three browsers start a friends tournament; exactly two are called to the first match', async ({ browser }) => {
   const ctxs = await Promise.all([browser.newContext(), browser.newContext(), browser.newContext()]);
   const [a, b, c] = await Promise.all(ctxs.map((x) => x.newPage()));

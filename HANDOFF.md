@@ -26,8 +26,9 @@ settings or in a local `.env` that is never committed.
 | Supabase Auth (registered accounts, magic-link email) | 🟡 | Client + server token verification implemented, never exercised against a live project |
 | Server persistence in Supabase (`STORE=supabase`) | 🟡 | `apps/server/src/store/supabaseStore.ts` written against the migration; not verified online |
 | Cloud sync of learning events | 🟡 | `apps/web/src/data/supabase.ts` (`pushLearningEvents`) |
-| Frontend hosting | 🟡 | Static build in `apps/web/dist`, with `_headers` (security + caching) for Cloudflare Pages/Netlify; `pnpm bundle:check` verifies no ranked keys or server secrets are in the bundle |
-| Multiplayer hosting | 🟡 | `apps/server` builds to `dist/index.js` (Node 20+). `Dockerfile` + `render.yaml` ready; the image was built and run locally (health, non-root, private pool mount) but is not deployed |
+| Frontend hosting | ✅ deployed by the owner | https://lingua-legends.pages.dev on Cloudflare Pages, auto-deployed from branch `ccr-b8d1c792-u9m2bv` (reported by the owner; the host is blocked from Claude's environment, so it was not opened from here). `_headers` adds security + caching; `pnpm bundle:check` verifies no ranked keys or server secrets are in the bundle |
+| Android app (Capacitor 8, `apps/mobile`) | ✅ builds in CI / 🟡 signing | GitHub Actions workflow `Android` builds a debug-signed APK from local assets on every push (artifact `lingua-legends-android-debug`). A signed release APK + AAB are built only when the signing secrets exist (section 12). Emulator smoke test in CI; **not tested on a physical device** |
+| Multiplayer hosting | 🟡 | **Not deployed — online play is unavailable on the website and in the app until it is.** `apps/server` builds to `dist/index.js` (Node 20+). `Dockerfile` + `render.yaml` ready; the image was built and run locally (health, non-root, private pool mount). Free options compared in `docs/HOSTING.md` (Render first; Cloudflare Durable Objects evaluated, not adopted) |
 | AI writing feedback / conversation | ⛔ | Provider interfaces documented in `docs/ARCHITECTURE.md`; UI clearly says "not available" |
 | Speech recognition / pronunciation | ⛔ | Not faked; COBE uses a timer + self-check. Browser text-to-speech (free, on-device) is used for listening tasks |
 | Private ranked question pool | 🟡 | **Required before real ranked play.** The repository is public, so the committed pool is a public development sample. Production must load a private pool (section 11). Without it, the ranked queue is disabled automatically |
@@ -198,3 +199,29 @@ The game may be used by minors. Before public launch with accounts: a privacy po
    in the web build; `RANKED_POOL_FILE=… pnpm bundle:check` also checks against the private pool (verified: passes, and
    fails when a leak is planted).
 7. **Rotation:** if the private pool ever leaks, replace the items (new prompts), redeploy, and consider resetting the season.
+
+## 12. Android app (APK / AAB) — build, signing, links
+
+1. **What exists:** `apps/mobile` is a Capacitor 8 Android project (app id `com.lingualegends.game`, min SDK 24, target SDK 36).
+   The web build is bundled inside the APK (works offline, no remote URL). Native integration: hardware back, splash,
+   adaptive icon, keyboard handling, audio pause in the background, share sheet, on-device text-to-speech, and invitation
+   deep links `lingualegends://join?room=CODE`.
+2. **Builds (free, GitHub Actions):** workflow `.github/workflows/android.yml` runs on pushes to the working branch and on
+   "Run workflow". Every run uploads `lingua-legends-android-debug` (a debug-signed APK, kept 30 days). Download it from the
+   run page while logged in to GitHub.
+3. **Install the test APK (Android phone):** download the artifact zip → unzip → open the `.apk` → allow "install unknown
+   apps" for the file manager/browser when asked → Install. It is debug-signed: fine for testing, not for a store.
+4. **Online play in the app** needs a deployed server: set the repository **variable** (Settings → Secrets and variables →
+   Actions → Variables) `VITE_MULTIPLAYER_URL=https://<server-host>` and re-run the workflow; on the server, include
+   `https://localhost` in `ALLOWED_ORIGINS` (the app's fixed origin). Optional variable `VITE_PUBLIC_WEB_URL` (default
+   `https://lingua-legends.pages.dev`) sets the website used in shared invite links.
+5. **Release signing (owner only; never commit a keystore):**
+   - Create a keystore on your own computer: `keytool -genkeypair -v -keystore lingua-release.jks -alias lingua -keyalg RSA -keysize 4096 -validity 10000`.
+   - Add four repository **secrets**: `ANDROID_KEYSTORE_BASE64` (`base64 -w0 lingua-release.jks`), `ANDROID_KEYSTORE_PASSWORD`,
+     `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. The workflow then also uploads a signed release APK and an AAB.
+   - Keep the keystore and passwords backed up privately — losing them means the app cannot be updated under the same id.
+6. **Verified https links (optional):** to make `https://lingua-legends.pages.dev/?room=CODE` open the app directly, publish
+   `apps/web/public/.well-known/assetlinks.json` with the **release** certificate's SHA-256
+   (`keytool -list -v -keystore lingua-release.jks -alias lingua`). Without it, the custom `lingualegends://` scheme and the
+   website's "Open in the app" button still work.
+7. **Not done / not allowed without approval:** no Play Store listing, no paid developer account, no publication.

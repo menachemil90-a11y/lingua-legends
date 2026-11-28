@@ -25,7 +25,8 @@ Status as of development session 2 (2026-11-27).
 - [x] Elo ranking per mode × bracket × season, placement matches, leaderboards
 - [x] Friends, friend codes, challenges, block, report, quick-chat
 - [x] Supabase migrations + RLS (tested locally)
-- [ ] Deploy server + frontend; connect Supabase; verify `SupabaseStore` online (HANDOFF.md)
+- [x] Frontend deployed by the owner (https://lingua-legends.pages.dev)
+- [ ] Deploy the multiplayer server (free options in `docs/HOSTING.md`); connect Supabase; verify `SupabaseStore` online (HANDOFF.md)
 - [ ] Cloud sync of mastery/review state for registered users (learning events already supported)
 - [x] Server-side XP/shards/achievement persistence for online matches (`MemoryStore` tested; `SupabaseStore` → `wallets`/`user_achievements`, not verified online) + `GET /api/me/wallet`
 - [x] Private Grammar Race rooms for up to 4 racers (`ROOM_START` lets the host start with 2+)
@@ -67,5 +68,9 @@ Status as of development session 2 (2026-11-27).
 - [x] Content batch 5: 18 advanced 5-unit items (B2–C2), 2 reading passages (B2, C2) with 8 questions, 2 Real Life scenarios, a C2 Detective case, a C1 Escape Room with new art (308 public items)
 - [x] Story-mode progression: stars and best times per case, room and scenario
 - [x] Debate Arena model openings (20, one per side) with highlighted structure
-- [ ] Android packaging (TWA/Capacitor) from the PWA
+- [x] Android app with Capacitor 8 (bundled assets, native back/splash/icon/deep links/share/TTS), CI APK + emulator smoke test
+- [ ] Android: release signing secrets (owner), `assetlinks.json` for verified links, a test on a physical phone
+- [x] Play options matrix for all 8 modes: solo / bots / pass-and-play / offline cup / online casual, ranked, private, co-op
+- [x] Honest server status in the clients (waking, down, not configured, offline) with retry + offline alternatives
+- [x] Website↔Android cross-origin server test (same private room, reconnect, rematch, casual queue)
 - [ ] Analytics for `docs/METRICS.md` (privacy-preserving, opt-in where required)
