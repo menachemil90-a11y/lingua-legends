@@ -10,6 +10,7 @@ import { useT } from '../i18n';
 import { Loading } from '../design';
 import { finalizeMatch, type MatchSummary } from './shared/finalize';
 import { PostMatch } from './shared/PostMatch';
+import { NetBanner } from './shared/NetBanner';
 import type { MatchView } from './shared/useMatch';
 import { WordBattleScreen } from './wordBattle/WordBattleScreen';
 import { GrammarRaceScreen } from './grammarRace/GrammarRaceScreen';
@@ -145,9 +146,23 @@ export function MatchScreen({ params }: { params: LocalMatchParams | OnlineMatch
   }
 
   const key = `${transport.matchId}`;
-  if (params.mode === 'grammar-race') return <GrammarRaceScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />;
-  if (params.mode === 'sentence-master') return <SentenceDuelScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />;
-  if (params.mode === 'english-conquest') return <ConquestOnlineScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />;
-  if (params.mode === 'escape-room') return <EscapeCoopScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />;
-  return <WordBattleScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />;
+  const game =
+    params.mode === 'grammar-race' ? (
+      <GrammarRaceScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />
+    ) : params.mode === 'sentence-master' ? (
+      <SentenceDuelScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />
+    ) : params.mode === 'english-conquest' ? (
+      <ConquestOnlineScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />
+    ) : params.mode === 'escape-room' ? (
+      <EscapeCoopScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />
+    ) : (
+      <WordBattleScreen key={key} transport={transport} onEnd={onEnd} onExit={onExit} />
+    );
+  if (params.kind !== 'online') return game;
+  return (
+    <>
+      <NetBanner />
+      {game}
+    </>
+  );
 }

@@ -28,8 +28,8 @@ import { useT, useLang, type MessageKey } from '../i18n';
 import { usePlayer } from '../state/player';
 import { useNav } from '../state/nav';
 import { TacticPicker } from '../games/wordBattle/TacticPicker';
-import { checkServer, type ServerHealth } from '../net/api';
 import { connection } from '../net/connection';
+import { refreshServer, useServerStatus, type ServerPhase } from '../net/serverStatus';
 
 const STYLE_ICON: Record<PlayStyle, IconName> = {
   solo: 'user',
@@ -42,7 +42,14 @@ const STYLE_ICON: Record<PlayStyle, IconName> = {
   'online-coop': 'users',
 };
 
-type ServerState = 'checking' | 'up' | 'down';
+const SERVER_MESSAGE: Record<ServerPhase, MessageKey> = {
+  checking: 'play.serverChecking',
+  waking: 'play.serverWaking',
+  up: 'play.serverChecking',
+  down: 'play.serverOffline',
+  'no-network': 'play.noNetwork',
+  'not-configured': 'play.serverNotConfigured',
+};
 
 const MODE_ART: Partial<Record<GameModeId, IconName>> = {
   'english-conquest': 'castle',
@@ -70,8 +77,8 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
   const [tier, setTier] = useState<BotTier>('adept');
   const [setId, setSetId] = useState<string>('');
   const [racers, setRacers] = useState<'2' | '3' | '4'>('4');
-  const [server, setServer] = useState<ServerState>('checking');
-  const [health, setHealth] = useState<ServerHealth | null>(null);
+  const server = useServerStatus((s) => s.phase);
+  const health = useServerStatus((s) => s.health);
 
   // Keep the chosen style valid when the mode changes.
   useEffect(() => {
@@ -80,15 +87,7 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
 
   // Only online options need the server; check it in the background without blocking anything.
   useEffect(() => {
-    let alive = true;
-    void checkServer().then((h) => {
-      if (!alive) return;
-      setHealth(h);
-      setServer(h.ok ? 'up' : 'down');
-    });
-    return () => {
-      alive = false;
-    };
+    void refreshServer();
   }, []);
 
   const levels = [...BRACKET_LEVELS[bracket]];
@@ -129,7 +128,7 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
       default: {
         const ok = await connection.connect();
         if (!ok) {
-          setServer('down');
+          void refreshServer(true);
           return;
         }
         if (style === 'online-private') return go({ id: 'online', mode: mode as OnlineModeId, flow: 'room', bracket });
@@ -167,6 +166,9 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
           </button>
         ))}
       </div>
+      <p className="small muted mode-picker__desc" aria-live="polite">
+        <strong><bdi>{t(`mode.${mode}` as MessageKey)}</bdi></strong> — {t(`mode.${mode}.desc` as MessageKey)}
+      </p>
 
       <Panel title={t('play.how')}>
         <div className="styles" role="radiogroup" aria-label={t('play.how')}>
@@ -276,12 +278,19 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
             <div className="notice notice--warn" role="status" data-testid="online-blocked">
               <Icon name="wifiOff" />
               <div className="stack">
-                <p className="small">{server === 'checking' ? t('play.serverChecking') : style === 'online-ranked' && rankedOff ? t('play.rankedOff') : t('play.serverOffline')}</p>
-                {offlineAlt && server !== 'checking' && (
-                  <Button size="sm" icon={STYLE_ICON[offlineAlt.style]} onClick={() => setStyle(offlineAlt.style)} data-testid="offline-alternative">
-                    {t('play.tryInstead', { what: t(`play.style.${offlineAlt.style}` as MessageKey) })}
-                  </Button>
-                )}
+                <p className="small" data-phase={server}>{server === 'up' && rankedOff ? t('play.rankedOff') : t(SERVER_MESSAGE[server])}</p>
+                <div className="row">
+                  {(server === 'down' || server === 'no-network') && (
+                    <Button size="sm" variant="ghost" icon="refresh" onClick={() => void refreshServer(true)} data-testid="server-retry">
+                      {t('common.retry')}
+                    </Button>
+                  )}
+                  {offlineAlt && server !== 'checking' && (
+                    <Button size="sm" icon={STYLE_ICON[offlineAlt.style]} onClick={() => setStyle(offlineAlt.style)} data-testid="offline-alternative">
+                      {t('play.tryInstead', { what: t(`play.style.${offlineAlt.style}` as MessageKey) })}
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           ) : null}

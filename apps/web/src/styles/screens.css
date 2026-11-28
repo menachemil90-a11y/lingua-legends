@@ -2028,3 +2028,47 @@ button.lobby-tile:hover .lobby-tile__icon {
   stroke-width: 1.6;
   filter: drop-shadow(0 0 8px rgba(245, 196, 81, 0.6));
 }
+
+/* Phones: a compact two-column mode grid so "how to play" is reachable without a long scroll.
+   The selected mode's description is shown once under the grid instead of on every card. */
+.mode-picker__desc {
+  display: none;
+}
+@media (max-width: 640px) {
+  .mode-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-2);
+  }
+  .mode-big {
+    padding: var(--s-2);
+    gap: var(--s-1);
+  }
+  .mode-big--on {
+    transform: none;
+  }
+  .mode-big > .tiny {
+    display: none;
+  }
+  .mode-big__art {
+    width: 84px;
+    height: 64px;
+  }
+  .mode-big__art svg {
+    max-height: 64px;
+  }
+  .mode-big__icon {
+    width: 56px;
+    height: 56px;
+  }
+  .mode-big__icon svg {
+    width: 28px;
+    height: 28px;
+  }
+  .mode-big__name {
+    font-size: var(--fs-sm);
+  }
+  .mode-picker__desc {
+    display: block;
+    margin: 0;
+  }
+}

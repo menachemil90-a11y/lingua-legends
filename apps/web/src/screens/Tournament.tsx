@@ -184,7 +184,16 @@ function Friends({ initialCode }: { initialCode?: string }) {
 
   if (status === 'unavailable') {
     return (
-      <StateMessage icon="wifiOff" title={t('common.offline')} error>
+      <StateMessage
+        icon="wifiOff"
+        title={t('common.offline')}
+        error
+        action={
+          <Button variant="primary" icon="refresh" onClick={() => connection.wake()}>
+            {t('common.retry')}
+          </Button>
+        }
+      >
         {t('play.serverOffline')}
       </StateMessage>
     );

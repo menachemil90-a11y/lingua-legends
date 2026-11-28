@@ -82,7 +82,19 @@ export function Online({
   if (status === 'unavailable') {
     return (
       <div className="page">
-        <StateMessage icon="wifiOff" title={t('common.offline')} error action={<Button onClick={back}>{t('common.back')}</Button>}>
+        <StateMessage
+          icon="wifiOff"
+          title={t('common.offline')}
+          error
+          action={
+            <div className="row">
+              <Button variant="primary" icon="refresh" onClick={() => connection.wake()} data-testid="online-retry">
+                {t('common.retry')}
+              </Button>
+              <Button onClick={back}>{t('common.back')}</Button>
+            </div>
+          }
+        >
           {t('play.serverOffline')}
         </StateMessage>
       </div>

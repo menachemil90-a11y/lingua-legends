@@ -75,11 +75,11 @@ describe('website and app together', () => {
 
     // The phone drops off (e.g. the app went to the background) and comes back with the same token.
     await app.close();
-    await web.waitFor('PLAYER_STATE', (m) => m.state.players.some((p) => !p.connected));
+    await web.waitFor('PLAYER_STATE', (m) => m.state.mode === 'word-battle' && m.state.players.some((p) => !p.connected));
     const back = await new TestClient(server.port, app.token, APP).connect();
     clients.push(back);
     expect((await back.waitFor('MATCH_FOUND')).matchId).toBe(found.matchId);
-    await web.waitFor('PLAYER_STATE', (m) => m.state.players.every((p) => p.connected));
+    await web.waitFor('PLAYER_STATE', (m) => m.state.mode === 'word-battle' && m.state.players.every((p) => p.connected));
 
     // Finish (forfeit), then both ask for a rematch from their own platform.
     web.send({ type: 'MATCH_LEAVE', matchId: found.matchId });
