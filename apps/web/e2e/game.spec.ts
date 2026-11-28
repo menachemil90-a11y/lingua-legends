@@ -54,7 +54,8 @@ test('two browsers play an online private match through the authoritative server
 
   // Open the Play screen and create a private room.
   await a.getByRole('button', { name: /מדורג|Ranked/ }).first().click();
-  await a.getByTestId('private-room').click();
+  await a.getByTestId('style-online-private').click();
+  await a.getByTestId('start-bot').click();
   await a.getByTestId('create-room').click();
   const code = (await a.getByTestId('room-code').textContent())!.trim();
   expect(code).toMatch(/^[A-Z0-9]{6}$/);
@@ -162,7 +163,8 @@ test('Word Battle tactics: choose Striker on the Play screen and see it in the m
 test("Champion's Cup: start a cup and play the quarter-final against a labelled bot", async ({ page }) => {
   await skipOnboarding(page);
   await page.locator('.lobby-tile').first().click();
-  await page.getByTestId('open-tournaments').click();
+  await page.getByTestId('style-cup').click();
+  await page.getByTestId('start-bot').click();
   await page.getByTestId('cup-start').click();
   await expect(page.getByTestId('cup-round-0')).toHaveClass(/cup-node--next/);
   await expect(page.getByTestId('cup-round-2')).toHaveClass(/cup-node--locked/);
@@ -176,7 +178,8 @@ test('three browsers start a friends tournament; exactly two are called to the f
   const [a, b, c] = await Promise.all(ctxs.map((x) => x.newPage()));
   for (const p of [a!, b!, c!]) await skipOnboarding(p);
   await a!.locator('.lobby-tile').first().click();
-  await a!.getByTestId('open-tournaments').click();
+  await a!.getByTestId('style-cup').click();
+  await a!.getByTestId('start-bot').click();
   await a!.getByRole('button', { name: /^(עם חברים|With friends)$/ }).click();
   await a!.getByTestId('tournament-create').click({ timeout: 15_000 });
   const code = (await a!.getByTestId('tournament-code').textContent())!.trim();

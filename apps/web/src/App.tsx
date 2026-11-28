@@ -43,8 +43,9 @@ const Detective = named<{ caseId?: string }>(loadWorld, 'Detective');
 const ModeInfo = named<{ mode: GameModeId }>(loadWorld, 'ModeInfo');
 const RealLife = named<{ scenarioId?: string }>(loadWorld, 'RealLife');
 const EscapeRoomScreen = named<{ roomId?: string }>(() => import('./screens/EscapeRoom'), 'EscapeRoomScreen');
-const ConquestScreen = named(() => import('./screens/Conquest'), 'ConquestScreen');
-const DebateScreen = named<{ topicId?: string }>(() => import('./screens/Debate'), 'DebateScreen');
+const ConquestScreen = named<{ style?: 'bot' | 'local' }>(() => import('./screens/Conquest'), 'ConquestScreen');
+const DebateScreen = named<{ topicId?: string; local?: boolean }>(() => import('./screens/Debate'), 'DebateScreen');
+const LocalDuel = named<{ mode: 'word-battle' | 'sentence-master'; levels: CefrLevel[] }>(() => import('./games/local/LocalDuel'), 'LocalDuel');
 const TournamentScreen = named<{ tab?: 'cup' | 'friends'; code?: string }>(() => import('./screens/Tournament'), 'TournamentScreen');
 const SentencePracticeScreen = named<{ startLevels?: CefrLevel[] }>(() => import('./games/sentenceMaster/SentencePracticeScreen'), 'SentencePracticeScreen');
 
@@ -137,11 +138,13 @@ function ScreenFor({ s }: { s: Screen }) {
     case 'escape-room':
       return <EscapeRoomScreen {...(s.roomId ? { roomId: s.roomId } : {})} />;
     case 'conquest':
-      return <ConquestScreen />;
+      return <ConquestScreen {...(s.style ? { style: s.style } : {})} />;
     case 'tournament':
       return <TournamentScreen {...(s.tab ? { tab: s.tab } : {})} {...(s.code ? { code: s.code } : {})} />;
     case 'debate':
-      return <DebateScreen {...(s.topicId ? { topicId: s.topicId } : {})} />;
+      return <DebateScreen {...(s.topicId ? { topicId: s.topicId } : {})} {...(s.local ? { local: true } : {})} />;
+    case 'local-duel':
+      return <LocalDuel mode={s.mode} levels={s.levels} />;
     case 'mode-info':
       return <ModeInfo mode={s.mode} />;
   }
@@ -172,6 +175,8 @@ export function backdropFor(s: Screen): BackdropTheme {
       return 'escape';
     case 'debate':
       return 'forum';
+    case 'local-duel':
+      return MODE_THEME[s.mode];
     case 'real-life':
       return 'city';
     case 'tournament':

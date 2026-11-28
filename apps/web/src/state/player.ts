@@ -37,7 +37,7 @@ export interface MatchRecord {
   mode: GameModeId;
   at: number;
   online: boolean;
-  queue: 'bot' | 'solo' | 'casual' | 'ranked' | 'private';
+  queue: 'bot' | 'solo' | 'local' | 'casual' | 'ranked' | 'private';
   opponent: { nickname: string; isBot: boolean; botTier?: string; characterId: string } | null;
   result: 'win' | 'loss' | 'draw' | 'complete';
   reason?: string;

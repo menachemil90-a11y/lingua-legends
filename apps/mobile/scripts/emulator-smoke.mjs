@@ -43,17 +43,42 @@ async function attach() {
 }
 const shot = async (name) => writeFileSync(join(out, `${name}.png`), await device.screenshot());
 
+// Each check records pass/fail and the run continues, so one CI run shows the whole picture.
+const results = [];
+async function check(name, fn) {
+  try {
+    await fn();
+    results.push(`PASS ${name}`);
+    step(`✓ ${name}`);
+  } catch (e) {
+    results.push(`FAIL ${name}: ${String(e.message).split('\n')[0]}`);
+    step(`✗ ${name}: ${String(e.message).split('\n')[0]}`);
+    await shot(`fail-${name.replace(/\W+/g, '-')}`).catch(() => {});
+    const diag = await page
+      ?.evaluate(() => ({ href: location.href, vis: document.visibilityState, native: document.documentElement.dataset.native ?? 'missing', title: document.querySelector('.page__title')?.textContent ?? '', play: !!document.querySelector('[data-testid="play"]'), dialog: !!document.querySelector('.dialog-backdrop') }))
+      .catch((err) => ({ error: String(err) }));
+    step(`   page: ${JSON.stringify(diag)}`);
+    step(`   focus: ${await shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -2")}`);
+  }
+}
+
 // 1. Cold start
 await shell(`am force-stop ${PKG}`);
 await shell(`pm clear ${PKG}`);
 const t0 = Date.now();
 await shell(`am start -W -n ${PKG}/.MainActivity`);
 let page = await attach();
-await page.waitForSelector('.lobby, .onboarding, [data-testid="play"]', { timeout: 60_000 });
+page.on('console', (m) => {
+  if (m.type() === 'warning' || m.type() === 'warn') step(`   console.warn: ${m.text()}`);
+});
+await page.waitForSelector('.lobby, .onboarding, [data-testid="play"]', { timeout: 90_000 });
 step(`cold start to first screen: ${Date.now() - t0} ms`);
 const env = await page.evaluate(() => ({ origin: location.origin, app: document.documentElement.dataset.app, sw: !!navigator.serviceWorker?.controller, dir: document.documentElement.dir }));
 step(`origin=${env.origin} data-app=${env.app} serviceWorkerControlled=${env.sw} dir=${env.dir}`);
-if (env.app !== 'android') throw new Error('native integration did not start (data-app is not "android")');
+await check('native integration starts', async () => {
+  if (env.app !== 'android') throw new Error('data-app is not "android"');
+  await page.waitForFunction(() => document.documentElement.dataset.native === 'ready', null, { timeout: 30_000 });
+});
 await sleep(1500);
 await shot('01-start');
 const skip = page.getByRole('button', { name: /דילוג|Skip/ });
@@ -61,54 +86,56 @@ if (await skip.count()) await skip.first().click();
 await page.waitForSelector('[data-testid="play"]', { timeout: 30_000 });
 await shot('02-lobby');
 
-// 2. Hardware back from a sub-screen returns to the lobby
-await page.locator('.profile-chip').click();
-await page.waitForTimeout(800);
-const before = await page.evaluate(() => document.querySelector('.page__title')?.textContent ?? '');
-await shell('input keyevent KEYCODE_BACK');
-await page.waitForSelector('[data-testid="play"]', { timeout: 10_000 });
-step(`back button: "${before}" → lobby ✓`);
-
-// 3. A bot match starts offline and accepts an answer
-await page.getByTestId('play').click();
-await page.waitForSelector('.answer', { timeout: 30_000 });
-await page.waitForTimeout(500);
-await shot('03-match');
-await page.locator('.answer').first().click();
-await page.waitForTimeout(1500);
-await shot('04-answered');
-step('bot match: question shown and answer accepted ✓');
-// Back inside a match must ask before leaving, not exit.
-await shell('input keyevent KEYCODE_BACK');
-await page.waitForSelector('.dialog-backdrop', { timeout: 10_000 });
-await shot('05-leave-dialog');
-step('back in a match opens the leave confirmation ✓');
-await shell('input keyevent KEYCODE_BACK');
-await page.waitForTimeout(600);
-
-// 4. Background → resume keeps the app and its state
-await shell('input keyevent KEYCODE_HOME');
-await sleep(4000);
-await shell(`am start -n ${PKG}/.MainActivity`);
-await sleep(2500);
-page = await attach();
-const alive = await page.evaluate(() => !!document.querySelector('.game, .page, .lobby'));
-if (!alive) throw new Error('app content missing after resume');
-await shot('06-resumed');
-step('background → resume: content still there ✓');
-
-// 5. Invitation deep link opens the room screen
-await shell(`am start -a android.intent.action.VIEW -d "lingualegends://join?room=ABC123" ${PKG}`);
-await sleep(2500);
-page = await attach();
-await page.waitForFunction(() => document.body.innerText.includes('ABC123') || !!document.querySelector('.online'), null, { timeout: 15_000 });
-await shot('07-deep-link');
-step('deep link lingualegends://join?room=ABC123 opens the room screen ✓');
+await check('hardware back returns from a screen to the lobby', async () => {
+  await page.locator('.profile-chip').click();
+  await page.waitForSelector('.page__title', { timeout: 10_000 });
+  await sleep(800);
+  await shell('input keyevent KEYCODE_BACK');
+  await page.waitForSelector('[data-testid="play"]', { timeout: 10_000 });
+});
+await check('a bot match starts offline and accepts an answer', async () => {
+  if (!(await page.locator('[data-testid="play"]').count())) {
+    await page.evaluate(() => history.back());
+    await page.waitForSelector('[data-testid="play"]', { timeout: 10_000 });
+  }
+  await page.getByTestId('play').click();
+  await page.waitForSelector('.answer', { timeout: 45_000 });
+  await sleep(500);
+  await shot('03-match');
+  await page.locator('.answer').first().click();
+  await sleep(1500);
+  await shot('04-answered');
+});
+await check('hardware back in a match asks before leaving', async () => {
+  await shell('input keyevent KEYCODE_BACK');
+  await page.waitForSelector('.dialog-backdrop', { timeout: 10_000 });
+  await shot('05-leave-dialog');
+  await shell('input keyevent KEYCODE_BACK');
+  await sleep(600);
+});
+await check('background then resume keeps the app and its state', async () => {
+  await shell('input keyevent KEYCODE_HOME');
+  await sleep(4000);
+  await shell(`am start -n ${PKG}/.MainActivity`);
+  await sleep(2500);
+  page = await attach();
+  const alive = await page.evaluate(() => !!document.querySelector('.game, .page, .lobby'));
+  if (!alive) throw new Error('app content missing after resume');
+  await shot('06-resumed');
+});
+await check('an invitation deep link opens the room screen', async () => {
+  await shell(`am start -a android.intent.action.VIEW -d "lingualegends://join?room=ABC123" ${PKG}`);
+  await sleep(2500);
+  page = await attach();
+  await page.waitForFunction(() => document.body.innerText.includes('ABC123') || !!document.querySelector('.online'), null, { timeout: 15_000 });
+  await shot('07-deep-link');
+});
 
 const crashed = await shell(`logcat -d -b crash | grep -c ${PKG} || true`);
-writeFileSync(join(out, 'log.txt'), `${log.join('\n')}\n\nERRORS:\n${errors.join('\n')}\n\ncrash buffer mentions: ${crashed}\n`);
+writeFileSync(join(out, 'log.txt'), `${log.join('\n')}\n\nRESULTS:\n${results.join('\n')}\n\nERRORS:\n${errors.join('\n')}\n\ncrash buffer mentions: ${crashed}\n`);
+step(`RESULTS:\n${results.join('\n')}`);
 await device.close();
-if (errors.length || Number(crashed) > 0) {
+if (errors.length || Number(crashed) > 0 || results.some((r) => r.startsWith('FAIL'))) {
   console.error(`Smoke test FAILED: ${errors.length} page errors, crash buffer mentions: ${crashed}\n${errors.join('\n')}`);
   process.exit(1);
 }

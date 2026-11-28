@@ -7,6 +7,7 @@ export * from './ranking';
 export * from './catalog';
 export * from './modes';
 export * from './progression';
+export * from './playOptions';
 export * from './bots';
 export * from './rules/wordBattle';
 export * from './rules/grammarRace';

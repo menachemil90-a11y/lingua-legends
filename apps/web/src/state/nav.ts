@@ -48,9 +48,10 @@ export type Screen =
   | { id: 'real-life'; scenarioId?: string }
   | { id: 'detective'; caseId?: string }
   | { id: 'escape-room'; roomId?: string }
-  | { id: 'conquest' }
+  | { id: 'conquest'; style?: 'bot' | 'local' }
   | { id: 'tournament'; tab?: 'cup' | 'friends'; code?: string }
-  | { id: 'debate'; topicId?: string }
+  | { id: 'debate'; topicId?: string; local?: boolean }
+  | { id: 'local-duel'; mode: 'word-battle' | 'sentence-master'; levels: CefrLevel[] }
   | { id: 'mode-info'; mode: GameModeId };
 
 interface NavState {

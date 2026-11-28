@@ -1870,3 +1870,161 @@ button.lobby-tile:hover .lobby-tile__icon {
 :root.kb-open .bottom-nav {
   display: none;
 }
+
+/* Pass-and-play: whose turn it is, always visible. */
+.local-turn {
+  justify-self: center;
+  padding: 6px 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(245, 196, 81, 0.6);
+  background: rgba(245, 196, 81, 0.12);
+  color: var(--c-gold-2);
+  font-weight: var(--fw-bold);
+}
+
+/* ===================== Play: ways to play ===================== */
+.styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--s-3);
+}
+.style-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-line);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--c-text);
+  text-align: start;
+  transition:
+    border-color var(--t-med),
+    box-shadow var(--t-med),
+    transform var(--t-med) var(--ease-out);
+}
+.style-card:hover {
+  border-color: var(--c-line-strong);
+  transform: translateY(-2px);
+}
+.style-card--on {
+  border-color: var(--c-gold);
+  box-shadow: var(--sh-glow-gold);
+  background: radial-gradient(120% 90% at 0% 0%, rgba(245, 196, 81, 0.14), transparent 60%), rgba(0, 0, 0, 0.22);
+}
+.style-card__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--c-line-strong);
+  color: var(--c-cyan-2);
+}
+.style-card--on .style-card__icon {
+  border-color: var(--c-gold);
+  color: var(--c-gold-2);
+}
+.style-card__text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.style-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-line);
+  font-size: var(--fs-xs);
+  color: var(--c-text-dim);
+}
+.badge svg {
+  width: 12px;
+  height: 12px;
+}
+.badge--offline {
+  border-color: rgba(54, 224, 176, 0.5);
+  color: var(--c-good);
+}
+.badge--net {
+  border-color: rgba(127, 243, 255, 0.45);
+  color: var(--c-cyan-2);
+}
+.not-offered {
+  margin-top: var(--s-3);
+  display: grid;
+  gap: 4px;
+}
+.not-offered svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.notice--warn {
+  border-color: rgba(255, 179, 71, 0.55);
+}
+
+/* ===================== Pass-and-play duel ===================== */
+.local-duel__score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--s-3);
+  direction: ltr;
+}
+.local-duel__score > .chip {
+  grid-column: 2;
+  grid-row: 1;
+}
+.local-duel__player {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--s-2);
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  transition: border-color var(--t-med), box-shadow var(--t-med);
+}
+.local-duel__player:last-of-type {
+  grid-column: 3;
+}
+.local-duel__player.is-turn {
+  border-color: var(--c-gold);
+  box-shadow: var(--sh-glow-gold);
+}
+.local-duel__hero {
+  width: 72px;
+}
+.local-duel__points {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  color: var(--c-gold-2);
+}
+
+.mode-big__icon {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  background: radial-gradient(circle at 38% 32%, rgba(245, 196, 81, 0.3), transparent 62%), rgba(0, 0, 0, 0.25);
+  color: var(--c-gold-2);
+}
+.mode-big__icon svg {
+  width: 46px;
+  height: 46px;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 8px rgba(245, 196, 81, 0.6));
+}

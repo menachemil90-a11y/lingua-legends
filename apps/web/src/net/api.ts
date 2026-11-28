@@ -26,9 +26,18 @@ async function http<T>(path: string, init?: RequestInit, timeoutMs = 5000): Prom
   }
 }
 
-export async function checkServer(): Promise<{ ok: boolean; version?: string; supabase?: boolean }> {
+export interface ServerHealth {
+  ok: boolean;
+  version?: string;
+  supabase?: boolean;
+  /** Where ranked questions come from; "disabled" means ranked play is off on this server. */
+  ranked?: { source: string; size: number };
+}
+
+/** Quick health check. `timeoutMs` can be raised while a sleeping free-tier server wakes up. */
+export async function checkServer(timeoutMs = 2500): Promise<ServerHealth> {
   try {
-    return await http<{ ok: boolean; version: string; supabase: boolean }>('/health', undefined, 2500);
+    return await http<ServerHealth>('/health', undefined, timeoutMs);
   } catch {
     return { ok: false };
   }

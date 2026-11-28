@@ -61,4 +61,6 @@ export async function initAndroid(): Promise<void> {
 
   // The web app has rendered its first frame: replace the splash with the lobby.
   requestAnimationFrame(() => void SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {}));
+  // Marker for the emulator smoke test (no behaviour depends on it).
+  document.documentElement.dataset.native = 'ready';
 }

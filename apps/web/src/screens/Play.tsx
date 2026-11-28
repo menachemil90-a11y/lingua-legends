@@ -1,16 +1,56 @@
+/**
+ * "Choose how to play": pick a mode, then one of the ways that mode can be played (from the shared
+ * PLAY_OPTIONS matrix), then its settings. Offline options never wait for the server; online options
+ * say what they need and offer an offline alternative when the server is unavailable.
+ */
 import { useEffect, useState } from 'react';
-import { BOT_TIERS, BRACKET_LEVELS, BRACKETS, bracketForLevel, MODES, type Bracket, type BotTier, type GameModeId, type OnlineModeId } from '@lingua/shared';
+import {
+  BOT_TIERS,
+  BRACKET_LEVELS,
+  BRACKETS,
+  bracketForLevel,
+  MODES,
+  NOT_OFFERED,
+  playOptions,
+  type Bracket,
+  type BotTier,
+  type GameModeId,
+  type OnlineModeId,
+  type PlayOption,
+  type PlayStyle,
+} from '@lingua/shared';
 import { recommendedLevel } from '@lingua/learning';
 import { WORD_BATTLE_SETS } from '@lingua/content';
 import { Hero, Vehicle } from '../art/Art';
-import { Icon } from '../art/icons';
-import { Button, Chip, Panel, Segmented, StateMessage } from '../design';
+import { Icon, type IconName } from '../art/icons';
+import { Button, Panel, Segmented } from '../design';
 import { useT, useLang, type MessageKey } from '../i18n';
 import { usePlayer } from '../state/player';
 import { useNav } from '../state/nav';
 import { TacticPicker } from '../games/wordBattle/TacticPicker';
-import { checkServer } from '../net/api';
-import { connection, useConnection } from '../net/connection';
+import { checkServer, type ServerHealth } from '../net/api';
+import { connection } from '../net/connection';
+
+const STYLE_ICON: Record<PlayStyle, IconName> = {
+  solo: 'user',
+  bot: 'dice',
+  local: 'users',
+  cup: 'trophy',
+  'online-casual': 'globe',
+  'online-ranked': 'crown',
+  'online-private': 'link',
+  'online-coop': 'users',
+};
+
+type ServerState = 'checking' | 'up' | 'down';
+
+const MODE_ART: Partial<Record<GameModeId, IconName>> = {
+  'english-conquest': 'castle',
+  'english-detective': 'search',
+  'escape-room': 'door',
+  'debate-arena': 'scroll',
+  'real-life': 'chat',
+};
 
 export function Play({ initialMode }: { initialMode?: GameModeId }) {
   const preferredTactic = usePlayer((s) => s.preferredTactic);
@@ -22,44 +62,84 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
   const learner = usePlayer((s) => s.learner);
   const loadout = usePlayer((s) => s.loadout);
   const playable = MODES.filter((m) => m.status === 'playable');
-  const [mode, setMode] = useState<OnlineModeId>((playable.find((m) => m.id === initialMode)?.id as OnlineModeId) ?? 'word-battle');
+  const [mode, setMode] = useState<GameModeId>(playable.find((m) => m.id === initialMode)?.id ?? 'word-battle');
+  const options = playOptions(mode);
+  const [style, setStyle] = useState<PlayStyle>(options[0]!.style);
+  const option: PlayOption = options.find((o) => o.style === style) ?? options[0]!;
   const [bracket, setBracket] = useState<Bracket>(bracketForLevel(recommendedLevel(learner)));
   const [tier, setTier] = useState<BotTier>('adept');
   const [setId, setSetId] = useState<string>('');
   const [racers, setRacers] = useState<'2' | '3' | '4'>('4');
-  const [server, setServer] = useState<'checking' | 'up' | 'down'>('checking');
-  const status = useConnection((s) => s.status);
+  const [server, setServer] = useState<ServerState>('checking');
+  const [health, setHealth] = useState<ServerHealth | null>(null);
 
+  // Keep the chosen style valid when the mode changes.
+  useEffect(() => {
+    if (!playOptions(mode).some((o) => o.style === style)) setStyle(playOptions(mode)[0]!.style);
+  }, [mode, style]);
+
+  // Only online options need the server; check it in the background without blocking anything.
   useEffect(() => {
     let alive = true;
-    void checkServer().then((r) => alive && setServer(r.ok ? 'up' : 'down'));
+    void checkServer().then((h) => {
+      if (!alive) return;
+      setHealth(h);
+      setServer(h.ok ? 'up' : 'down');
+    });
     return () => {
       alive = false;
     };
   }, []);
 
   const levels = [...BRACKET_LEVELS[bracket]];
-  const startBot = () =>
-    go({
-      id: 'match',
-      params: {
-        kind: 'local',
-        mode,
-        levels,
-        botTier: tier,
-        ...(setId && mode === 'word-battle' ? { setId } : {}),
-        ...(mode === 'word-battle' ? { tactic: preferredTactic } : {}),
-        ...(mode === 'grammar-race' ? { racers: Number(racers) } : {}),
-      },
-    });
-  const startOnline = async (flow: 'queue' | 'room', queue?: 'ranked' | 'casual') => {
-    const ok = await connection.connect();
-    if (!ok) {
-      setServer('down');
-      return;
+  const rankedOff = health?.ok && health.ranked?.source === 'disabled';
+  const onlineBlocked = option.online && (server !== 'up' || (style === 'online-ranked' && rankedOff));
+
+  const start = async () => {
+    switch (style) {
+      case 'solo':
+        if (mode === 'sentence-master') return go({ id: 'sentence-practice', levels });
+        if (mode === 'english-detective') return go({ id: 'detective' });
+        if (mode === 'escape-room') return go({ id: 'escape-room' });
+        if (mode === 'debate-arena') return go({ id: 'debate' });
+        if (mode === 'real-life') return go({ id: 'real-life' });
+        return;
+      case 'bot':
+        if (mode === 'english-conquest') return go({ id: 'conquest', style: 'bot' });
+        return go({
+          id: 'match',
+          params: {
+            kind: 'local',
+            mode: mode as OnlineModeId,
+            levels,
+            botTier: tier,
+            ...(setId && mode === 'word-battle' ? { setId } : {}),
+            ...(mode === 'word-battle' ? { tactic: preferredTactic } : {}),
+            ...(mode === 'grammar-race' ? { racers: Number(racers) } : {}),
+          },
+        });
+      case 'local':
+        if (mode === 'english-conquest') return go({ id: 'conquest', style: 'local' });
+        if (mode === 'debate-arena') return go({ id: 'debate', local: true });
+        return go({ id: 'local-duel', mode: mode as 'word-battle' | 'sentence-master', levels });
+      case 'cup':
+        return go({ id: 'tournament', tab: 'cup' });
+      case 'online-coop':
+        return go({ id: 'escape-room' });
+      default: {
+        const ok = await connection.connect();
+        if (!ok) {
+          setServer('down');
+          return;
+        }
+        if (style === 'online-private') return go({ id: 'online', mode: mode as OnlineModeId, flow: 'room', bracket });
+        return go({ id: 'online', mode: mode as OnlineModeId, flow: 'queue', queue: style === 'online-ranked' ? 'ranked' : 'casual', bracket });
+      }
     }
-    go({ id: 'online', mode, flow, ...(queue ? { queue } : {}), bracket });
   };
+
+  const notOffered = Object.entries(NOT_OFFERED[mode] ?? {}) as [PlayStyle, string][];
+  const offlineAlt = options.find((o) => !o.online && !o.needsPartner);
 
   return (
     <div className="page">
@@ -70,46 +150,104 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
 
       <div className="mode-picker" role="radiogroup" aria-label={t('play.mode')}>
         {playable.map((m) => (
-          <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} className={`mode-big ${mode === m.id ? 'mode-big--on' : ''}`} onClick={() => setMode(m.id as OnlineModeId)}>
+          <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} className={`mode-big ${mode === m.id ? 'mode-big--on' : ''}`} onClick={() => setMode(m.id)} data-testid={`mode-${m.id}`}>
             <div className="mode-big__art">
-              {m.id === 'grammar-race' ? <Vehicle id={loadout.vehicleId} /> : <Hero id={m.id === 'sentence-master' ? 'kael' : loadout.characterId} />}
+              {m.id === 'grammar-race' ? (
+                <Vehicle id={loadout.vehicleId} />
+              ) : m.id === 'word-battle' || m.id === 'sentence-master' ? (
+                <Hero id={m.id === 'sentence-master' ? 'kael' : loadout.characterId} />
+              ) : (
+                <span className="mode-big__icon" aria-hidden="true">
+                  <Icon name={MODE_ART[m.id] ?? 'star'} />
+                </span>
+              )}
             </div>
             <strong className="mode-big__name display">{t(`mode.${m.id}` as MessageKey)}</strong>
             <span className="tiny muted">{t(`mode.${m.id}.desc` as MessageKey)}</span>
-            <Chip>
-              <bdi dir="ltr">{m.players}</bdi>
-            </Chip>
           </button>
         ))}
       </div>
 
-      {mode === 'word-battle' && (
-        <Panel title={t('tactic.title')}>
-          <p className="small muted" style={{ marginBottom: 10 }}>
-            {t('tactic.intro')}
-          </p>
-          <TacticPicker value={preferredTactic} onChange={setTactic} />
-        </Panel>
-      )}
-
-      <Panel title={t('play.bracket')}>
-        <Segmented label={t('play.bracket')} value={bracket} onChange={setBracket} options={BRACKETS.map((b) => ({ value: b, label: t(`play.bracket.${b}` as MessageKey) }))} />
+      <Panel title={t('play.how')}>
+        <div className="styles" role="radiogroup" aria-label={t('play.how')}>
+          {options.map((o) => (
+            <button
+              key={o.style}
+              type="button"
+              role="radio"
+              aria-checked={style === o.style}
+              className={`style-card ${style === o.style ? 'style-card--on' : ''}`}
+              onClick={() => setStyle(o.style)}
+              data-testid={`style-${o.style}`}
+            >
+              <span className="style-card__icon">
+                <Icon name={STYLE_ICON[o.style]} />
+              </span>
+              <span className="style-card__text">
+                <strong>{t(`play.style.${o.style}` as MessageKey)}</strong>
+                <span className="tiny muted">{t(`play.styleDesc.${o.style}` as MessageKey)}</span>
+                <span className="style-card__badges">
+                  {o.online ? (
+                    <span className="badge badge--net">
+                      <Icon name="wifiOff" /> {t('play.badge.internet')}
+                    </span>
+                  ) : (
+                    <span className="badge badge--offline">
+                      <Icon name="check" /> {t('play.badge.offline')}
+                    </span>
+                  )}
+                  {o.needsPartner && (
+                    <span className="badge">
+                      <Icon name="users" /> {t('play.badge.partner')}
+                    </span>
+                  )}
+                  {(o.style === 'bot' || o.style === 'cup') && (
+                    <span className="badge">
+                      <Icon name="dice" /> {t('play.badge.bots')}
+                    </span>
+                  )}
+                  {o.players[1] > 1 && (
+                    <span className="badge">
+                      <bdi dir="ltr">{o.players[0] === o.players[1] ? o.players[0] : `${o.players[0]}–${o.players[1]}`}</bdi> {t('play.badge.players')}
+                    </span>
+                  )}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+        {notOffered.length > 0 && (
+          <ul className="plain-list tiny muted not-offered">
+            {notOffered.map(([s, why]) => (
+              <li key={s}>
+                <Icon name="info" /> {t(`play.notOffered.${why}` as MessageKey)}
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
 
-      <div className="grid-auto">
-        <Panel title={t('play.vsBot')}>
-          <p className="small muted">{t('play.vsBotSub')}</p>
-          <div className="field">
-            <span className="field__label">{t('play.botLevel')}</span>
-            <Segmented label={t('play.botLevel')} value={tier} onChange={setTier} options={BOT_TIERS.map((b) => ({ value: b, label: t(`bot.${b}` as MessageKey) }))} />
-          </div>
-          {mode === 'grammar-race' && (
+      <Panel title={t('play.settings')}>
+        <div className="stack">
+          {style !== 'solo' && style !== 'cup' && style !== 'online-coop' && (
+            <div className="field">
+              <span className="field__label">{t('play.bracket')}</span>
+              <Segmented label={t('play.bracket')} value={bracket} onChange={setBracket} options={BRACKETS.map((b) => ({ value: b, label: t(`play.bracket.${b}` as MessageKey) }))} />
+            </div>
+          )}
+          {style === 'bot' && mode !== 'english-conquest' && (
+            <div className="field">
+              <span className="field__label">{t('play.botLevel')}</span>
+              <Segmented label={t('play.botLevel')} value={tier} onChange={setTier} options={BOT_TIERS.map((b) => ({ value: b, label: t(`bot.${b}` as MessageKey) }))} />
+            </div>
+          )}
+          {style === 'bot' && mode === 'grammar-race' && (
             <div className="field">
               <span className="field__label">{t('play.racers')}</span>
               <Segmented label={t('play.racers')} value={racers} onChange={setRacers} options={(['2', '3', '4'] as const).map((n) => ({ value: n, label: n }))} />
             </div>
           )}
-          {mode === 'word-battle' && (
+          {style === 'bot' && mode === 'word-battle' && (
             <div className="field">
               <label className="field__label" htmlFor="set">
                 {t('play.set')}
@@ -124,49 +262,35 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
               </select>
             </div>
           )}
-          <div className="row">
-            <Button variant="primary" size="lg" icon="play" onClick={startBot} data-testid="start-bot">
-              {t('common.start')}
-            </Button>
-            {mode === 'sentence-master' && (
-              <Button variant="secondary" icon="puzzle" onClick={() => go({ id: 'sentence-practice', levels })}>
-                {t('sentence.practice')}
-              </Button>
-            )}
-          </div>
-        </Panel>
-
-        <Panel title={t('tournament.entry')}>
-          <p className="small muted">{t('tournament.entrySub')}</p>
-          <Button variant="secondary" icon="trophy" onClick={() => go({ id: 'tournament' })} data-testid="open-tournaments">
-            {t('tournament.entry')}
-          </Button>
-        </Panel>
-
-        <Panel title={t('common.online')}>
-          {server === 'down' ? (
-            <StateMessage icon="wifiOff" title={t('common.offline')}>
-              <p className="small">{t('play.serverOffline')}</p>
-            </StateMessage>
-          ) : (
-            <div className="stack">
-              <p className="small muted">{t('queue.noBots').split('?')[0]}.</p>
-              <Button variant="secondary" icon="globe" disabled={server !== 'up'} onClick={() => void startOnline('queue', 'casual')} data-testid="casual">
-                {t('play.casual')}
-              </Button>
-              <Button variant="arcane" icon="trophy" disabled={server !== 'up'} onClick={() => void startOnline('queue', 'ranked')} data-testid="ranked">
-                {t('play.ranked')}
-              </Button>
-              <Button icon="users" disabled={server !== 'up'} onClick={() => void startOnline('room')} data-testid="private-room">
-                {t('play.private')}
-              </Button>
-              <span className="tiny muted">
-                <Icon name="info" style={{ width: 14, height: 14, verticalAlign: 'middle' }} /> {status === 'connected' ? t('common.online') : server === 'checking' ? t('common.loading') : ''}
-              </span>
+          {mode === 'word-battle' && (style === 'bot' || style.startsWith('online')) && (
+            <div className="field">
+              <span className="field__label">{t('tactic.title')}</span>
+              <TacticPicker value={preferredTactic} onChange={setTactic} compact />
             </div>
           )}
-        </Panel>
-      </div>
+          {(mode === 'english-conquest' || style === 'cup' || style === 'online-coop' || (style === 'solo' && mode !== 'sentence-master')) && (
+            <p className="small muted">{t('play.moreOnNext')}</p>
+          )}
+
+          {onlineBlocked ? (
+            <div className="notice notice--warn" role="status" data-testid="online-blocked">
+              <Icon name="wifiOff" />
+              <div className="stack">
+                <p className="small">{server === 'checking' ? t('play.serverChecking') : style === 'online-ranked' && rankedOff ? t('play.rankedOff') : t('play.serverOffline')}</p>
+                {offlineAlt && server !== 'checking' && (
+                  <Button size="sm" icon={STYLE_ICON[offlineAlt.style]} onClick={() => setStyle(offlineAlt.style)} data-testid="offline-alternative">
+                    {t('play.tryInstead', { what: t(`play.style.${offlineAlt.style}` as MessageKey) })}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : null}
+          <Button variant="primary" size="lg" icon="play" disabled={onlineBlocked} onClick={() => void start()} data-testid="start-bot">
+            {t('common.start')}
+          </Button>
+          {option.online && !onlineBlocked && <p className="tiny muted">{t('queue.noBots').split('?')[0]}.</p>}
+        </div>
+      </Panel>
     </div>
   );
 }
