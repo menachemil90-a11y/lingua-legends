@@ -590,6 +590,7 @@ button.tile:active:not(:disabled) {
 }
 .dialog {
   width: min(100%, 520px);
+  max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   overflow: auto;
   animation: pop-in var(--t-slow) var(--ease-snap);

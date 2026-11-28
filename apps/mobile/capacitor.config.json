@@ -4,12 +4,13 @@
   "webDir": "../web/dist",
   "server": {
     "androidScheme": "https",
-    "hostname": "localhost"
+    "hostname": "localhost",
+    "errorPath": "webview-update.html"
   },
   "android": {
     "allowMixedContent": false,
     "captureInput": true,
-    "minWebViewVersion": 80
+    "minWebViewVersion": 94
   },
   "plugins": {
     "SystemBars": {

@@ -125,7 +125,7 @@ jobs:
   emulator-smoke:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -150,6 +150,45 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # A fresh emulator compiles every system app in the background for minutes after its first boot
+      # (load ~20 on 2 cores), which froze earlier runs. Boot it once, let that work finish, and cache
+      # the settled snapshot; test runs then start from it without saving changes back.
+      - name: Restore the emulator snapshot
+        uses: actions/cache/restore@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-google_apis-x86_64-pixel_6-v1
+
+      - name: Create the emulator and save a settled snapshot (first run only)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          cores: 4
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: |
+            timeout 1200 adb shell cmd package bg-dexopt-job || echo "bg-dexopt-job did not finish; snapshot saved anyway"
+            adb shell cat /proc/loadavg
+
+      # Saved right away (not at the end of the job) so a failing smoke test does not discard it.
+      - name: Save the emulator snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-google_apis-x86_64-pixel_6-v1
+
       - name: Install and smoke-test on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -158,8 +197,10 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
+          cores: 4
+          force-avd-creation: false
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r apk/*.apk
             timeout 900 node apps/mobile/scripts/emulator-smoke.mjs emulator-results || { timeout 60 adb logcat -d > emulator-results/logcat-full.txt 2>&1; exit 1; }

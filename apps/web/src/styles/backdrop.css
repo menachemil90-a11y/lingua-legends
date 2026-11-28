@@ -125,6 +125,7 @@
 }
 @keyframes rain {
   to {
+    transform: translate3d(-40px, 110vh, 0);
     transform: translate3d(-40px, 110dvh, 0);
   }
 }
@@ -159,6 +160,7 @@
 }
 @keyframes mote {
   to {
+    transform: translateY(-100vh) translateX(20px);
     transform: translateY(-100dvh) translateX(20px);
     opacity: 0;
   }

@@ -57,6 +57,19 @@ step(`device: ${device.model()} (${device.serial()})`);
 step(`Android ${await shell('getprop ro.build.version.release')}, ${await shell("dumpsys package com.google.android.webview | grep versionName | head -1")}`);
 step(`memory: ${(await shell("grep -E 'MemTotal|MemAvailable' /proc/meminfo")).replace(/\s+/g, ' ')}, cpus: ${await shell('nproc')}`);
 
+// Wait for post-boot background work to calm down (bounded), so the test measures the app, not dexopt.
+{
+  const cores = Number(await shell('nproc')) || 2;
+  const settleStart = Date.now();
+  let load = Infinity;
+  while (Date.now() - settleStart < 240_000) {
+    load = Number((await shell('cat /proc/loadavg')).split(' ')[0]);
+    if (load < cores * 1.5) break;
+    await sleep(5000);
+  }
+  step(`system settled: load ${load} on ${cores} cores after ${Math.round((Date.now() - settleStart) / 1000)} s`);
+}
+
 await shell(`am force-stop ${PKG}`);
 await shell(`pm clear ${PKG}`);
 await shell('logcat -c');
