@@ -1,4 +1,4 @@
-# Test results — 2026-11-28 (development session 3)
+# Test results — 2026-11-28 (development session 4: Android, play options, online robustness)
 
 All commands were executed in the development container (Node 22, pnpm 10, PostgreSQL 16, Chromium via Playwright 1.63).
 
@@ -6,11 +6,21 @@ All commands were executed in the development container (Node 22, pnpm 10, Postg
 | --- | --- | --- |
 | Lint | `pnpm lint` | ✅ 0 problems |
 | Type checking | `pnpm typecheck` | ✅ all 5 packages |
-| Unit + integration tests | `pnpm test` | ✅ 21 files, 128 tests |
+| Unit + integration tests | `pnpm test` | ✅ 26 files, 144 tests |
 | Content validation | `pnpm content:validate` | ✅ 308 public items (A1 31, A2 30, B1 30, B2 36, C1 37, C2 32 general; 32 sentence; 32 race; 28 reading in 8 passages; 20 listening; 10 sets; 15 open tasks; 5 escape rooms; 10 Real Life scenarios; 5 Detective cases) + 120-item ranked **development sample** (public; 34/35/30 option items + 21 sentence puzzles). The 99-item private pool is validated with `pnpm ranked:validate` outside git |
 | Production build | `pnpm build` | ✅ web (`apps/web/dist`) + server (`apps/server/dist/index.js`) |
-| Database migrations + RLS | `pnpm db:test` | ✅ "ALL RLS TESTS PASSED"; seed of 308 public items applied |
-| End-to-end (browser + real server) | `pnpm test:e2e` | ✅ 17/17 (desktop 1366 px + mobile 360 px) |
+| Client bundle leak check | `pnpm bundle:check` / `RANKED_POOL_FILE=private/… pnpm bundle:check` | ✅ 44 files, 224 probes / 412 probes including the private pool |
+| Database migrations + RLS | `pnpm db:test` | ✅ "ALL RLS TESTS PASSED"; seed of 308 public items applied (session 3; no migration changed in session 4) |
+| End-to-end (browser + real server) | `pnpm test:e2e` | ✅ 18/18 (desktop 1366 px + mobile 360 px) |
+| Android APK build | GitHub Actions `Android` workflow | ✅ debug APK built on every push (artifact `lingua-legends-android-debug`) |
+| Android emulator smoke test | GitHub Actions `Android` → `emulator-smoke` | EMULATOR_RESULT |
+
+## Session 4 additions
+- **Website ↔ Android app on one server** (`apps/server/test/crossPlatform.test.ts`): a client with the website origin and a client with the app's Capacitor origin `https://localhost` share a private room; the round's answer key is hidden; the server judges both answers; the app client drops and reconnects with the same token; a rematch creates a new private match; both are matched in the casual queue. `/health` and the guest-auth preflight answer CORS for both origins; `https://evil.example`, `http://localhost`, `capacitor://localhost` and a look-alike suffix domain are refused for HTTP and WebSocket.
+- **Server status in the clients** (`apps/web/src/net/serverStatus.test.ts`): a loopback server URL counts as "not configured" on the public site and in the app; "up" carries `/health` (incl. ranked disabled); a sleeping server is probed with longer timeouts ("waking") until it answers; "down" after the whole schedule; "no network" without probing when the device is offline. Checked in Chromium at 360 px and 1366 px: checking → waking → down, Retry and the offline alternative visible, Start disabled, no horizontal overflow, offline/online events switch the message.
+- **Play options**: shared matrix test (all 8 modes covered; every mode has an offline option without a partner; casual/ranked only for modes the server queues; no online debates; online and local options need a partner, local ≥ 2 players); e2e pass-and-play Word Battle (5 rounds, the question hidden on every hand-off, final score with both names). Browser QA of Conquest local (hand-off + turn chip), Debate local (6 turns, two review panels), Real Life/Detective starting their own screens.
+- **Low-end devices**: on a simulated 2-core device the app skips preloading the game engines (verified: Phaser not requested); the Android app never bulk-preloads (all files are local). `dvh` sizes have `vh` fallbacks; WebViews older than 94 get a bilingual update page instead of a broken screen (`server.errorPath`).
+- **Not verified**: a physical Android phone; online play from the deployed website or the app (no server deployed); the website itself from this environment (its host is blocked here).
 
 ## What the automated tests cover
 - **Rules/hosts** (`packages/shared/test`): damage formula, hidden answer keys in `ROUND_START`, duplicate/stale/unauthorised answers, ability charge after 3 correct, shield blocking, KO, timeout draw, disconnect forfeit, reconnect within grace, full bot match; race physics (careful player beats fast guesser), race positions, duplicate race answers; sentence grading with multiple valid orders and diagnostics; sentence duel scoring with second attempts; ranking tiers/Elo/placement; protocol validation strips client-sent `damage`.

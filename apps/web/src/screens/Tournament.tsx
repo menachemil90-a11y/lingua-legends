@@ -4,12 +4,13 @@ import { BRACKET_LEVELS, BRACKETS, bracketForLevel, QUEUE_MODE_IDS, type Bracket
 import { recommendedLevel } from '@lingua/learning';
 import { Icon } from '../art/icons';
 import { Hero } from '../art/Art';
-import { BotBadge, Button, Chip, Panel, Segmented, StateMessage, toast } from '../design';
+import { BotBadge, Button, Chip, Panel, Segmented, toast } from '../design';
 import { useT, type MessageKey } from '../i18n';
 import { sfx } from '../audio/sfx';
 import { CUP_ROUNDS, cupRound, cupStatus, usePlayer } from '../state/player';
 import { useNav } from '../state/nav';
 import { connection, useConnection } from '../net/connection';
+import { ServerState } from './ServerState';
 import { inviteLink } from '../native/invites';
 import { shareLink } from '../native/share';
 
@@ -183,20 +184,7 @@ function Friends({ initialCode }: { initialCode?: string }) {
   }, [tour, me, myWins]);
 
   if (status === 'unavailable') {
-    return (
-      <StateMessage
-        icon="wifiOff"
-        title={t('common.offline')}
-        error
-        action={
-          <Button variant="primary" icon="refresh" onClick={() => connection.wake()}>
-            {t('common.retry')}
-          </Button>
-        }
-      >
-        {t('play.serverOffline')}
-      </StateMessage>
-    );
+    return <ServerState />;
   }
 
   if (!tour) {

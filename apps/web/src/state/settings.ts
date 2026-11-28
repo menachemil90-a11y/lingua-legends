@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { safeStorage, STORAGE_PREFIX } from './storage';
+import { buildDefaultServer, currentPage, effectiveServer, sanitizeOverride } from '../net/serverUrl';
+import { isNativeApp } from '../native/platform';
 
 export type UiLanguage = 'he' | 'en';
 export type ExplanationLanguage = 'he' | 'en' | 'both';
@@ -15,11 +17,13 @@ export interface SettingsState {
   reducedMotion: boolean;
   highContrast: boolean;
   visualCues: boolean;
-  serverUrl: string;
+  /** A server the player chose in Settings; null = the build's server. Read it through `serverUrl()`. */
+  serverOverride: string | null;
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 }
 
-const defaultServer = (import.meta.env.VITE_MULTIPLAYER_URL as string | undefined) ?? 'http://localhost:2567';
+/** The build's multiplayer server (see net/serverUrl.ts). */
+export const DEFAULT_SERVER = buildDefaultServer({ url: import.meta.env.VITE_MULTIPLAYER_URL as string | undefined, prod: import.meta.env.PROD });
 
 function prefersReducedMotion(): boolean {
   try {
@@ -46,13 +50,24 @@ export const useSettings = create<SettingsState>()(
       reducedMotion: prefersReducedMotion(),
       highContrast: false,
       visualCues: true,
-      serverUrl: defaultServer,
+      serverOverride: null,
       set: (patch) => set(patch),
     }),
     {
       name: `${STORAGE_PREFIX}settings`,
       storage: createJSONStorage(() => safeStorage),
       partialize: ({ set: _set, ...rest }) => rest,
+      version: 2,
+      // v1 stored the build's default URL as `serverUrl` (often http://localhost:2567). Keep only a real,
+      // usable choice as an override; every other setting (and all progress, stored elsewhere) is kept.
+      migrate: (persisted, version) => {
+        const old = (persisted ?? {}) as Record<string, unknown>;
+        if (version < 2) {
+          const { serverUrl: legacyUrl, ...rest } = old;
+          return { ...rest, serverOverride: sanitizeOverride(typeof legacyUrl === 'string' ? legacyUrl : null, DEFAULT_SERVER, currentPage(isNativeApp())) };
+        }
+        return old;
+      },
     },
   ),
 );
@@ -64,4 +79,9 @@ export function effectiveLanguage(s: Pick<SettingsState, 'language' | 'immersion
 
 export function effectiveExplanations(s: Pick<SettingsState, 'explanations' | 'immersion'>): ExplanationLanguage {
   return s.immersion ? 'en' : s.explanations;
+}
+
+/** The multiplayer server to use now: the player's usable choice, else the build's server. */
+export function serverUrl(): string {
+  return effectiveServer(useSettings.getState().serverOverride, DEFAULT_SERVER, currentPage(isNativeApp()));
 }

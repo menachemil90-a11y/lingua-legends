@@ -1,6 +1,6 @@
 /** HTTP API client for the multiplayer server. */
 import type { Bracket, OnlineModeId } from '@lingua/shared';
-import { useSettings } from '../state/settings';
+import { serverUrl } from '../state/settings';
 import { usePlayer } from '../state/player';
 import { safeStorage, STORAGE_PREFIX } from '../state/storage';
 import { getSupabaseAccessToken } from '../data/supabase';
@@ -8,7 +8,7 @@ import { getSupabaseAccessToken } from '../data/supabase';
 const TOKEN_KEY = `${STORAGE_PREFIX}guest-token`;
 
 function base(): string {
-  return useSettings.getState().serverUrl.replace(/\/$/, '');
+  return serverUrl().replace(/\/$/, '');
 }
 
 async function http<T>(path: string, init?: RequestInit, timeoutMs = 5000): Promise<T> {

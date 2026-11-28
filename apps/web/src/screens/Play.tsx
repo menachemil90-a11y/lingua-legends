@@ -29,7 +29,7 @@ import { usePlayer } from '../state/player';
 import { useNav } from '../state/nav';
 import { TacticPicker } from '../games/wordBattle/TacticPicker';
 import { connection } from '../net/connection';
-import { refreshServer, useServerStatus, type ServerPhase } from '../net/serverStatus';
+import { refreshServer, SERVER_PHASE_MESSAGE, useServerStatus } from '../net/serverStatus';
 
 const STYLE_ICON: Record<PlayStyle, IconName> = {
   solo: 'user',
@@ -42,14 +42,6 @@ const STYLE_ICON: Record<PlayStyle, IconName> = {
   'online-coop': 'users',
 };
 
-const SERVER_MESSAGE: Record<ServerPhase, MessageKey> = {
-  checking: 'play.serverChecking',
-  waking: 'play.serverWaking',
-  up: 'play.serverChecking',
-  down: 'play.serverOffline',
-  'no-network': 'play.noNetwork',
-  'not-configured': 'play.serverNotConfigured',
-};
 
 const MODE_ART: Partial<Record<GameModeId, IconName>> = {
   'english-conquest': 'castle',
@@ -278,7 +270,7 @@ export function Play({ initialMode }: { initialMode?: GameModeId }) {
             <div className="notice notice--warn" role="status" data-testid="online-blocked">
               <Icon name="wifiOff" />
               <div className="stack">
-                <p className="small" data-phase={server}>{server === 'up' && rankedOff ? t('play.rankedOff') : t(SERVER_MESSAGE[server])}</p>
+                <p className="small" data-phase={server}>{server === 'up' && rankedOff ? t('play.rankedOff') : t(SERVER_PHASE_MESSAGE[server])}</p>
                 <div className="row">
                   {(server === 'down' || server === 'no-network') && (
                     <Button size="sm" variant="ghost" icon="refresh" onClick={() => void refreshServer(true)} data-testid="server-retry">

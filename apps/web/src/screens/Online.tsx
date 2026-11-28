@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { isQueueMode, type Bracket, type OnlineModeId } from '@lingua/shared';
 import { Hero } from '../art/Art';
-import { Button, Chip, Panel, StateMessage, copyText, toast } from '../design';
+import { Button, Chip, Panel, copyText, toast } from '../design';
 import { useLang, useT, type MessageKey } from '../i18n';
 import { useNav } from '../state/nav';
 import { connection, useConnection } from '../net/connection';
+import { ServerState } from './ServerState';
 import { quickPlayParams } from './Lobby';
 import { escapeRoomById } from '@lingua/content';
 import { appIntentLink, inviteLink } from '../native/invites';
@@ -82,21 +83,7 @@ export function Online({
   if (status === 'unavailable') {
     return (
       <div className="page">
-        <StateMessage
-          icon="wifiOff"
-          title={t('common.offline')}
-          error
-          action={
-            <div className="row">
-              <Button variant="primary" icon="refresh" onClick={() => connection.wake()} data-testid="online-retry">
-                {t('common.retry')}
-              </Button>
-              <Button onClick={back}>{t('common.back')}</Button>
-            </div>
-          }
-        >
-          {t('play.serverOffline')}
-        </StateMessage>
+        <ServerState onBack={back} />
       </div>
     );
   }

@@ -15,10 +15,11 @@ import { registerServiceWorker } from './pwa';
 import { applyPerfMode } from './perf';
 import { isNativeApp } from './native/platform';
 import { installNetworkWatch } from './net/serverStatus';
+import { connection } from './net/connection';
 
 applyDocumentSettings();
 applyPerfMode();
-installNetworkWatch();
+installNetworkWatch(() => connection.wake());
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

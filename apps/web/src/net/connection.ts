@@ -11,10 +11,11 @@ import {
   type ServerMessage,
   type ServerMessageOf,
 } from '@lingua/shared';
-import { useSettings } from '../state/settings';
+import { serverUrl } from '../state/settings';
 import { usePlayer } from '../state/player';
 import { uid } from '../state/storage';
 import { getAuthToken, invalidateGuestToken } from './api';
+import { refreshServer, useServerStatus } from './serverStatus';
 
 export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'unavailable';
 
@@ -63,6 +64,7 @@ class Connection {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private outbox: string[] = [];
   private authed = false;
+  private opening: Promise<boolean> | null = null;
 
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
@@ -74,7 +76,7 @@ class Connection {
   }
 
   wsUrl(): string {
-    const base = useSettings.getState().serverUrl.replace(/\/$/, '');
+    const base = serverUrl().replace(/\/$/, '');
     return base.replace(/^http/, 'ws') + '/ws';
   }
 
@@ -83,7 +85,26 @@ class Connection {
     this.wanted = true;
     if (this.isConnected()) return true;
     if (this.ws && this.ws.readyState === WebSocket.CONNECTING) return this.waitForAuth();
+    if (this.opening) return this.opening;
+    this.opening = this.open().finally(() => {
+      this.opening = null;
+    });
+    return this.opening;
+  }
+
+  private async open(): Promise<boolean> {
     useConnection.setState({ status: this.attempts > 0 ? 'reconnecting' : 'connecting', lastError: null });
+    // A free-tier server sleeps when idle; a socket to it can hang until it wakes. Probe /health first
+    // (the UI shows "waking up" meanwhile) and only then open the socket.
+    if (useServerStatus.getState().phase !== 'up') {
+      await refreshServer();
+      if (!this.wanted) return false;
+      if (useServerStatus.getState().phase !== 'up') {
+        useConnection.setState({ status: 'unavailable', lastError: 'server unavailable' });
+        this.scheduleReconnect();
+        return false;
+      }
+    }
     let token: string;
     try {
       token = await getAuthToken();
@@ -123,6 +144,8 @@ class Connection {
       if (this.pingTimer) clearInterval(this.pingTimer);
       this.pingTimer = null;
       if (this.ws === ws) this.ws = null;
+      // The socket never got in: the server may have gone to sleep or down — re-probe before retrying.
+      if (!wasAuthed) useServerStatus.setState({ phase: 'checking' });
       useConnection.setState({ status: this.wanted ? 'reconnecting' : 'idle' });
       if (this.wanted) this.scheduleReconnect(wasAuthed);
     };

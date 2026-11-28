@@ -7,6 +7,7 @@ import { useT, type MessageKey } from '../i18n';
 import { useNav } from '../state/nav';
 import { fetchLeaderboard, type LeaderboardRow } from '../net/api';
 import { connection, useConnection } from '../net/connection';
+import { ServerState } from './ServerState';
 
 export function Leaderboard() {
   const t = useT();
@@ -101,16 +102,15 @@ export function Friends() {
     void connection.connect().then((ok) => ok && connection.send({ type: 'FRIENDS_LIST' }));
   }, []);
 
-  if (status !== 'connected' && status !== 'connecting' && status !== 'reconnecting') {
+  if (status !== 'connected') {
     return (
       <div className="page">
         <div className="page__head">
           <Button variant="ghost" icon="back" aria-label={t('common.back')} onClick={back} />
           <h1 className="page__title">{t('friends.title')}</h1>
         </div>
-        <StateMessage icon="wifiOff" title={t('common.offline')} action={<Button icon="refresh" onClick={() => void connection.connect()}>{t('common.retry')}</Button>}>
-          {t('friends.offline')}
-        </StateMessage>
+        <ServerState />
+        <p className="small muted">{t('friends.offline')}</p>
       </div>
     );
   }

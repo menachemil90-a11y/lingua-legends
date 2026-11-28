@@ -20,7 +20,7 @@ describe('serverConfigured', () => {
 
 describe('refreshServer', () => {
   it('reports "up" with the health payload', async () => {
-    useSettings.setState({ serverUrl: 'https://ll-server.example.com' });
+    useSettings.setState({ serverOverride: 'https://ll-server.example.com' });
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, ranked: { source: 'disabled', size: 0 } }), { status: 200 })));
     await refreshServer(true);
     expect(useServerStatus.getState()).toMatchObject({ phase: 'up', health: { ok: true, ranked: { source: 'disabled' } } });
@@ -28,7 +28,7 @@ describe('refreshServer', () => {
 
   it('keeps waking a sleeping server with longer timeouts before giving up', async () => {
     vi.useFakeTimers();
-    useSettings.setState({ serverUrl: 'https://ll-server.example.com' });
+    useSettings.setState({ serverOverride: 'https://ll-server.example.com' });
     let calls = 0;
     vi.stubGlobal(
       'fetch',
@@ -50,13 +50,13 @@ describe('refreshServer', () => {
   it('says "down" after the whole schedule, and "not configured" at once for a loopback build', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
-    useSettings.setState({ serverUrl: 'https://ll-server.example.com' });
+    useSettings.setState({ serverOverride: 'https://ll-server.example.com' });
     const done = refreshServer(true);
     await vi.advanceTimersByTimeAsync(WAKE_TIMEOUTS_MS.length * 3000);
     await done;
     expect(useServerStatus.getState().phase).toBe('down');
 
-    useSettings.setState({ serverUrl: 'http://localhost:2567' });
+    useSettings.setState({ serverOverride: null }); // the dev build's default is http://localhost:2567
     await refreshServer(true);
     expect(useServerStatus.getState().phase).toBe('not-configured');
     expect(fetch).toHaveBeenCalledTimes(WAKE_TIMEOUTS_MS.length + 1);

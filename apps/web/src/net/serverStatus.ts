@@ -13,8 +13,7 @@
  */
 import { create } from 'zustand';
 import { checkServer, type ServerHealth } from './api';
-import { connection } from './connection';
-import { useSettings } from '../state/settings';
+import { serverUrl } from '../state/settings';
 import { isNativeApp } from '../native/platform';
 
 export type ServerPhase = 'checking' | 'up' | 'waking' | 'down' | 'no-network' | 'not-configured';
@@ -69,7 +68,7 @@ export function refreshServer(force = false): Promise<void> {
       useServerStatus.setState({ phase: 'no-network', health: null, checkedAt: Date.now(), attempt: 0 });
       return;
     }
-    const configured = serverConfigured(useSettings.getState().serverUrl, globalThis.location?.hostname ?? '', isNativeApp());
+    const configured = serverConfigured(serverUrl(), globalThis.location?.hostname ?? '', isNativeApp());
     useServerStatus.setState({ phase: 'checking', attempt: 0 });
     const schedule = configured ? WAKE_TIMEOUTS_MS : WAKE_TIMEOUTS_MS.slice(0, 1);
     for (let i = 0; i < schedule.length; i++) {
@@ -95,13 +94,22 @@ export function refreshServer(force = false): Promise<void> {
 }
 
 let watching = false;
-/** Reacts to the device going offline/online: re-probe and wake the live connection at once. */
-export function installNetworkWatch(): void {
+/** Reacts to the device going offline/online: re-probe, and let the caller wake its live connection. */
+export function installNetworkWatch(onOnline: () => void): void {
   if (watching || typeof window === 'undefined') return;
   watching = true;
   window.addEventListener('offline', () => useServerStatus.setState({ phase: 'no-network', health: null, checkedAt: Date.now(), attempt: 0 }));
   window.addEventListener('online', () => {
-    connection.wake();
-    void refreshServer(true);
+    void refreshServer(true).then(onOnline);
   });
 }
+
+/** The message for each server state (shared by Play, Friends, Online and Tournament screens). */
+export const SERVER_PHASE_MESSAGE = {
+  checking: 'play.serverChecking',
+  waking: 'play.serverWaking',
+  up: 'play.serverChecking',
+  down: 'play.serverOffline',
+  'no-network': 'play.noNetwork',
+  'not-configured': 'play.serverNotConfigured',
+} as const satisfies Record<ServerPhase, string>;

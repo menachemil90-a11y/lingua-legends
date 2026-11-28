@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Button, Dialog, Panel, Segmented, Toggle, toast } from '../design';
 import { useT } from '../i18n';
-import { useSettings } from '../state/settings';
+import { DEFAULT_SERVER, serverUrl as currentServerUrl, useSettings } from '../state/settings';
 import { usePlayer } from '../state/player';
 import { useNav } from '../state/nav';
 import { clearAllLocalData } from '../state/storage';
 import { checkServer } from '../net/api';
 import { connection, useConnection } from '../net/connection';
+import { refreshServer } from '../net/serverStatus';
+import { currentPage, normalizeServerUrl, reachableFrom } from '../net/serverUrl';
+import { isNativeApp } from '../native/platform';
 import { getSupabase, requestAccountDeletion, signInWithEmail, signOut, supabaseConfigured } from '../data/supabase';
 import { sfx } from '../audio/sfx';
 
@@ -16,15 +19,37 @@ export function Settings() {
   const s = useSettings();
   const player = usePlayer();
   const conn = useConnection();
-  const [serverUrl, setServerUrl] = useState(s.serverUrl);
+  const [serverUrl, setServerUrl] = useState(currentServerUrl());
   const [health, setHealth] = useState<string>('…');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [email, setEmail] = useState('');
   const [session, setSession] = useState<string | null>(null);
 
   useEffect(() => {
-    void checkServer().then((h) => setHealth(h.ok ? `OK${h.supabase ? ' · Supabase' : ''}` : t('common.offline')));
-  }, [s.serverUrl, t]);
+    setHealth('…');
+    void checkServer(8000).then((h) => setHealth(h.ok ? `OK${h.supabase ? ' · Supabase' : ''}` : t('common.offline')));
+  }, [s.serverOverride, t]);
+
+  /** Saves an explicit server choice (developers); the build's server needs no override. */
+  const applyServer = (raw: string) => {
+    const url = normalizeServerUrl(raw);
+    if (!url) {
+      toast(t('settings.serverInvalid'), 'bad');
+      setServerUrl(currentServerUrl());
+      return;
+    }
+    if (!reachableFrom(url, currentPage(isNativeApp()))) {
+      toast(t('settings.serverBlocked'), 'bad');
+      setServerUrl(currentServerUrl());
+      return;
+    }
+    const override = url === normalizeServerUrl(DEFAULT_SERVER) ? null : url;
+    if (override === s.serverOverride) return;
+    s.set({ serverOverride: override });
+    setServerUrl(url);
+    connection.disconnect();
+    void refreshServer(true);
+  };
 
   useEffect(() => {
     void getSupabase().then(async (sb) => {
@@ -140,8 +165,38 @@ export function Settings() {
           <div className="stack">
             <label className="field">
               <span className="field__label">{t('settings.serverUrl')}</span>
-              <input className="input en" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} onBlur={() => s.set({ serverUrl: serverUrl.trim() })} inputMode="url" />
+              <input
+                className="input en"
+                dir="ltr"
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                onBlur={() => applyServer(serverUrl)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') applyServer(serverUrl);
+                }}
+                inputMode="url"
+                data-testid="server-url"
+              />
             </label>
+            <p className="tiny muted">
+              {s.serverOverride ? t('settings.serverCustom') : t('settings.serverDefault')}
+            </p>
+            {s.serverOverride && (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="refresh"
+                onClick={() => {
+                  s.set({ serverOverride: null });
+                  setServerUrl(DEFAULT_SERVER);
+                  connection.disconnect();
+                  void refreshServer(true);
+                }}
+                data-testid="server-reset"
+              >
+                {t('settings.serverUseDefault')}
+              </Button>
+            )}
             <p className="small">
               {t('settings.serverStatus')}: <strong>{health}</strong> · WS: {conn.status}
               {conn.latencyMs !== null ? ` · ${conn.latencyMs}ms` : ''}

@@ -25,7 +25,8 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  # Queue instead of cancelling: an emulator run in progress is worth finishing.
+  cancel-in-progress: false
 
 jobs:
   build:
