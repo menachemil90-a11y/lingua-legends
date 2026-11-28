@@ -1033,3 +1033,22 @@ textarea.input {
     display: none;
   }
 }
+
+/* ===================== Earned stars ===================== */
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+.stars svg {
+  width: 18px;
+  height: 18px;
+}
+.stars__on {
+  color: var(--c-gold);
+  fill-opacity: 1;
+  filter: drop-shadow(0 0 4px rgba(245, 196, 81, 0.6));
+}
+.stars__off {
+  color: var(--c-text-mute);
+  fill-opacity: 0;
+}

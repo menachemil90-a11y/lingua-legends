@@ -1,10 +1,10 @@
 /** Adventure map, Real Life conversations, English Detective and roadmap info for planned modes. */
 import { useMemo, useState } from 'react';
-import { BRACKET_LEVELS, bracketForLevel, modeDef, shuffle, type GameModeId } from '@lingua/shared';
+import { BRACKET_LEVELS, bracketForLevel, modeDef, shuffle, storyStars, type GameModeId } from '@lingua/shared';
 import { ADVENTURE_REGIONS, DETECTIVE_CASES, REAL_LIFE_SCENARIOS, type DialogueChoice } from '@lingua/content';
 import { Hero } from '../art/Art';
 import { Icon } from '../art/icons';
-import { Button, Chip, En, Panel, StateMessage, TileArt } from '../design';
+import { Button, Chip, En, Panel, StateMessage, Stars, TileArt } from '../design';
 import { SCENE_ICON } from '../art/sceneIcons';
 import { useT, useLang, type MessageKey } from '../i18n';
 import { sfx } from '../audio/sfx';
@@ -146,6 +146,9 @@ export function RealLife({ scenarioId }: { scenarioId?: string }) {
   const [log, setLog] = useState<{ line: string; choice: DialogueChoice }[]>([]);
   const recordLearning = usePlayer((s) => s.recordLearning);
   const recordMatch = usePlayer((s) => s.recordMatch);
+  const recordStory = usePlayer((s) => s.recordStory);
+  const storyBest = usePlayer((s) => s.storyBest);
+  const [run, setRun] = useState<StoryRun | null>(null);
   if (!scenario) {
     return (
       <div className="page">
@@ -159,7 +162,10 @@ export function RealLife({ scenarioId }: { scenarioId?: string }) {
           {REAL_LIFE_SCENARIOS.map((s) => (
             <button key={s.id} type="button" className="tile" onClick={() => go({ id: 'real-life', scenarioId: s.id })}>
               <TileArt icon={SCENE_ICON[s.id] ?? 'chat'} tone="gold" />
-              <Chip tone="purple">{s.level}</Chip>
+              <span className="row">
+                <Chip tone="purple">{s.level}</Chip>
+                {storyBest[s.id] && <Stars n={storyBest[s.id]!.stars} label={t('story.stars', { n: storyBest[s.id]!.stars })} />}
+              </span>
               <span className="tile__title">
                 {lang === 'he' ? s.titleHe : s.title}
               </span>
@@ -215,6 +221,7 @@ export function RealLife({ scenarioId }: { scenarioId?: string }) {
                   setNodeId(c.next);
                   if (scenario.nodes.find((n) => n.id === c.next)?.end) {
                     const best = nextLog.filter((l) => l.choice.quality === 'best').length;
+                    setRun(finishStory(scenario.id, best / nextLog.length, recordStory));
                     recordMatch({ mode: 'real-life', online: false, queue: 'solo', opponent: null, result: 'complete', correct: best, incorrect: nextLog.length - best, accuracy: best / nextLog.length, bestCombo: 0, xp: 20 + best * 5, shards: 5 + best });
                   }
                 }}
@@ -230,12 +237,14 @@ export function RealLife({ scenarioId }: { scenarioId?: string }) {
             <p className="num">
               {log.filter((l) => l.choice.quality === 'best').length}/{log.length} {t('realLife.best')}
             </p>
+            {run && <RunStars run={run} />}
             <div className="row">
               <Button
                 variant="primary"
                 icon="refresh"
                 onClick={() => {
                   setLog([]);
+                  setRun(null);
                   setNodeId(scenario.start);
                 }}
               >
@@ -255,6 +264,7 @@ export function Detective({ caseId }: { caseId?: string }) {
   const lang = useLang();
   const back = useNav((s) => s.back);
   const go = useNav((s) => s.go);
+  const storyBest = usePlayer((s) => s.storyBest);
   const c = DETECTIVE_CASES.find((x) => x.id === caseId);
   if (!c) {
     return (
@@ -270,6 +280,7 @@ export function Detective({ caseId }: { caseId?: string }) {
               <span className="row">
                 <Chip tone="purple">{d.level}</Chip>
                 <Chip icon="search">{d.evidence.length}</Chip>
+                {storyBest[d.id] && <Stars n={storyBest[d.id]!.stars} label={t('story.stars', { n: storyBest[d.id]!.stars })} />}
               </span>
               <span className="tile__title">
                 {lang === 'he' ? d.titleHe : d.title}
@@ -297,6 +308,8 @@ function DetectiveCaseView({ c }: { c: (typeof DETECTIVE_CASES)[number] }) {
   const [score, setScore] = useState(0);
   const recordLearning = usePlayer((s) => s.recordLearning);
   const recordMatch = usePlayer((s) => s.recordMatch);
+  const recordStory = usePlayer((s) => s.recordStory);
+  const [run, setRun] = useState<StoryRun | null>(null);
   // Options are shown in a shuffled order so the answer's position never gives it away.
   const orders = useMemo(() => new Map(c.questions.map((x) => [x.id, shuffle(x.options.map((_, i) => i), Math.random)])), [c]);
   const q = c.questions[qi];
@@ -375,6 +388,7 @@ function DetectiveCaseView({ c }: { c: (typeof DETECTIVE_CASES)[number] }) {
                     onClick={() => {
                       if (accused === null) {
                         const solved = s.id === c.culpritId;
+                        setRun(finishStory(c.id, (score + (solved ? 1 : 0)) / (c.questions.length + 1), recordStory));
                         recordMatch({ mode: 'english-detective', online: false, queue: 'solo', opponent: null, result: 'complete', correct: score, incorrect: c.questions.length - score, accuracy: score / c.questions.length, bestCombo: 0, xp: 30 + score * 8 + (solved ? 20 : 0), shards: 8 + score * 2 });
                       }
                       setAccused(s.id);
@@ -396,10 +410,38 @@ function DetectiveCaseView({ c }: { c: (typeof DETECTIVE_CASES)[number] }) {
                 </div>
               )}
               {accused && accused !== c.culpritId && <p className="small">{t('detective.wrong')}</p>}
+              {run && <RunStars run={run} />}
             </div>
           )}
         </Panel>
       </div>
+    </div>
+  );
+}
+
+interface StoryRun {
+  stars: number;
+  newBest: boolean;
+}
+
+/** Store a finished story run and report its stars, and whether it beat the stored best. */
+function finishStory(id: string, quality: number, record: (id: string, run: { quality: number }) => unknown): StoryRun {
+  const prev = usePlayer.getState().storyBest[id]?.stars ?? 0;
+  record(id, { quality });
+  const stars = storyStars(quality);
+  return { stars, newBest: stars > prev };
+}
+
+function RunStars({ run }: { run: StoryRun }) {
+  const t = useT();
+  return (
+    <div className="row" role="status">
+      <Stars n={run.stars} label={t('story.stars', { n: run.stars })} />
+      {run.newBest && (
+        <Chip tone="gold" icon="sparkle">
+          {t('story.newBest')}
+        </Chip>
+      )}
     </div>
   );
 }

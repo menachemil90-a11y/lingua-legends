@@ -1,11 +1,11 @@
 /** Escape Room (solo): read signs, notes and messages in English to open every lock. */
 import { useEffect, useMemo, useState } from 'react';
 import { bracketForEscapeRoom, checkEscapeAnswer, ESCAPE_ROOMS, type EscapeAnswer, type EscapePuzzle, type EscapeRoom as Room } from '@lingua/content';
-import { shuffle } from '@lingua/shared';
+import { shuffle, storyStars } from '@lingua/shared';
 import type { LearningEvent } from '@lingua/learning';
 import { HOTSPOTS, RoomScene } from '../art/rooms';
 import { Icon, type IconName } from '../art/icons';
-import { Button, Chip, Dialog, En, Panel, Segmented } from '../design';
+import { Button, Chip, Dialog, En, Panel, Segmented, Stars } from '../design';
 import { useT, useLang } from '../i18n';
 import { sfx } from '../audio/sfx';
 import { useMusic } from '../audio/useMusic';
@@ -182,6 +182,8 @@ function RoomPlay({ room }: { room: Room }) {
   const lang = useLang();
   const back = useNav((s) => s.back);
   const recordMatch = usePlayer((s) => s.recordMatch);
+  const recordStory = usePlayer((s) => s.recordStory);
+  const [run, setRun] = useState<{ stars: number; newBest: boolean } | null>(null);
   const [mode, setMode] = useState<'relaxed' | 'timed'>('relaxed');
   const [started, setStarted] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -203,6 +205,10 @@ function RoomPlay({ room }: { room: Room }) {
     sfx.play('victory');
     const hints = Object.values(solved).filter((s) => s.hint).length;
     const firstTry = Object.values(solved).filter((s) => s.attempts === 1).length;
+    const prev = usePlayer.getState().storyBest[room.id];
+    const quality = Math.max(0, firstTry - hints * 0.5) / room.puzzles.length;
+    const best = recordStory(room.id, { quality, ms: end - started });
+    setRun({ stars: storyStars(quality), newBest: !prev || storyStars(quality) > prev.stars || best.bestMs !== prev.bestMs });
     recordMatch({
       mode: 'escape-room',
       online: false,
@@ -216,7 +222,7 @@ function RoomPlay({ room }: { room: Room }) {
       xp: Math.max(20, 30 + room.puzzles.length * 12 - hints * 4),
       shards: 10 + firstTry * 3,
     });
-  }, [allSolved, finishedAt, started, solved, room, recordMatch]);
+  }, [allSolved, finishedAt, started, solved, room, recordMatch, recordStory]);
 
   const elapsed = Math.max(0, (finishedAt ?? now) - (started ?? now));
   const remaining = room.timedSeconds * 1000 - elapsed;
@@ -316,6 +322,16 @@ function RoomPlay({ room }: { room: Room }) {
             </Chip>
             <Chip icon="info">{t('escape.hints', { n: Object.values(solved).filter((s) => s.hint).length })}</Chip>
           </div>
+          {run && (
+            <div className="row" role="status">
+              <Stars n={run.stars} label={t('story.stars', { n: run.stars })} />
+              {run.newBest && (
+                <Chip tone="gold" icon="sparkle">
+                  {t('story.newBest')}
+                </Chip>
+              )}
+            </div>
+          )}
           <Button variant="primary" onClick={back}>
             {t('common.done')}
           </Button>
@@ -325,11 +341,18 @@ function RoomPlay({ room }: { room: Room }) {
   );
 }
 
+/** m:ss for room times. */
+function fmtTime(ms: number): string {
+  const sec = Math.round(ms / 1000);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
 export function EscapeRoomScreen({ roomId }: { roomId?: string }) {
   const t = useT();
   const lang = useLang();
   const back = useNav((s) => s.back);
   const go = useNav((s) => s.go);
+  const storyBest = usePlayer((s) => s.storyBest);
   const room = ESCAPE_ROOMS.find((r) => r.id === roomId);
   if (room) return <RoomPlay room={room} />;
   return (
@@ -348,6 +371,12 @@ export function EscapeRoomScreen({ roomId }: { roomId?: string }) {
             <span className="row">
               <Chip tone="purple">{r.level}</Chip>
               <Chip icon="lock">{r.puzzles.length}</Chip>
+              {storyBest[r.id] && <Stars n={storyBest[r.id]!.stars} label={t('story.stars', { n: storyBest[r.id]!.stars })} />}
+              {storyBest[r.id]?.bestMs !== undefined && (
+                <Chip icon="clock">
+                  <bdi dir="ltr">{fmtTime(storyBest[r.id]!.bestMs!)}</bdi>
+                </Chip>
+              )}
             </span>
             <span className="tile__title" style={{ maxWidth: '100%' }}>
               {lang === 'he' ? r.titleHe : r.title}

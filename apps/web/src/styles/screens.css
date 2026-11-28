@@ -1812,3 +1812,56 @@ button.lobby-tile:hover .lobby-tile__icon {
   background: radial-gradient(closest-side, var(--c-bg-3), var(--c-bg-1));
   box-shadow: 0 0 18px var(--sw-ring);
 }
+
+/* ===================== Debate model opening ===================== */
+.debate-model {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px solid rgba(245, 196, 81, 0.35);
+  background: rgba(0, 0, 0, 0.2);
+}
+.debate-model__text {
+  line-height: 1.75;
+}
+.mk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  font-size: var(--fs-xs);
+}
+/* Each structure mark has its own colour AND underline style, so meaning never relies on colour. */
+.mk {
+  background: none;
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  font-weight: var(--fw-bold);
+}
+.mk--stance {
+  text-decoration-color: var(--c-gold);
+  text-decoration-style: double;
+}
+.mk--reason {
+  text-decoration-color: var(--c-cyan);
+  text-decoration-style: solid;
+}
+.mk--example {
+  text-decoration-color: var(--c-good);
+  text-decoration-style: dashed;
+}
+.mk--concede {
+  text-decoration-color: var(--c-purple-2);
+  text-decoration-style: dotted;
+}
+.mk--answer {
+  text-decoration-color: var(--c-bad);
+  text-decoration-style: wavy;
+}
+.mk--close {
+  text-decoration-color: var(--c-gold-2);
+  text-decoration-style: solid;
+  text-decoration-thickness: 3px;
+}

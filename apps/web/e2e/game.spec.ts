@@ -207,6 +207,8 @@ test('Debate Arena: opening, rebuttal and closing lead to a transparent checklis
   await page.getByTestId('debate-finish').click();
   await expect(page.getByTestId('debate-checklist').locator('li')).toHaveCount(8);
   await expect(page.getByTestId('debate-checklist').locator('.finding--good').first()).toBeVisible();
+  // A model opening for comparison, with highlighted structure (position, reason, example...).
+  await expect(page.getByTestId('debate-model').locator('.mk--stance').first()).toBeVisible();
 });
 
 test('two browsers play English Conquest online: question for the active player, turn passes', async ({ browser }) => {

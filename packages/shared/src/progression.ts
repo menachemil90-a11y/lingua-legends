@@ -68,3 +68,33 @@ export function reachedMilestones(metrics: Record<JourneyMetric, number>): strin
   return JOURNEY_MILESTONES.filter((m) => metrics[m.metric] >= m.target).map((m) => m.id);
 }
 
+
+/**
+ * Story-mode results (Detective cases, Escape Rooms, Real Life scenarios). Finishing always earns
+ * at least one star — practice is celebrated — and a cleaner run earns more. `quality` is the share
+ * of the content done well (first-try answers, best replies, solved case), 0..1.
+ */
+export type StoryStars = 1 | 2 | 3;
+export function storyStars(quality: number): StoryStars {
+  const q = Number.isFinite(quality) ? Math.min(1, Math.max(0, quality)) : 0;
+  if (q >= 0.9) return 3;
+  if (q >= 0.6) return 2;
+  return 1;
+}
+
+export interface StoryBest {
+  stars: StoryStars;
+  /** Best share of content done well, 0..1. */
+  quality: number;
+  /** Fastest completion (Escape Rooms), in milliseconds. */
+  bestMs?: number;
+  plays: number;
+  at: number;
+}
+
+/** Merge a new run into the stored best: stars and quality never go down; time keeps the fastest. */
+export function mergeStoryBest(prev: StoryBest | undefined, run: { quality: number; ms?: number }, at: number): StoryBest {
+  const quality = Math.max(prev?.quality ?? 0, Math.min(1, Math.max(0, run.quality)));
+  const bestMs = run.ms === undefined ? prev?.bestMs : prev?.bestMs === undefined ? run.ms : Math.min(prev.bestMs, run.ms);
+  return { stars: storyStars(quality), quality, ...(bestMs !== undefined ? { bestMs } : {}), plays: (prev?.plays ?? 0) + 1, at };
+}

@@ -373,3 +373,14 @@ export function RewardTile({ icon, amount, label, tone }: { icon: IconName | 'sh
     </div>
   );
 }
+
+/** Earned stars (1–3) with a text label for screen readers; filled vs outlined, not colour alone. */
+export function Stars({ n, label }: { n: number; label: string }) {
+  return (
+    <span className="stars" role="img" aria-label={label}>
+      {[0, 1, 2].map((i) => (
+        <Icon key={i} name="star" filled={i < n} className={i < n ? 'stars__on' : 'stars__off'} />
+      ))}
+    </span>
+  );
+}

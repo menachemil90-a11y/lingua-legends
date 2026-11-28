@@ -20,3 +20,24 @@ describe('learning journey', () => {
     }
   });
 });
+
+describe('story-mode stars', () => {
+  it('always gives at least one star for finishing, more for a cleaner run', async () => {
+    const { storyStars } = await import('../src/progression');
+    expect(storyStars(0)).toBe(1);
+    expect(storyStars(0.59)).toBe(1);
+    expect(storyStars(0.6)).toBe(2);
+    expect(storyStars(0.9)).toBe(3);
+    expect(storyStars(1.7)).toBe(3);
+    expect(storyStars(Number.NaN)).toBe(1);
+  });
+  it('never lowers a stored best and keeps the fastest time', async () => {
+    const { mergeStoryBest } = await import('../src/progression');
+    const a = mergeStoryBest(undefined, { quality: 0.95, ms: 300_000 }, 1);
+    expect(a).toMatchObject({ stars: 3, plays: 1, bestMs: 300_000 });
+    const b = mergeStoryBest(a, { quality: 0.2, ms: 200_000 }, 2);
+    expect(b).toMatchObject({ stars: 3, quality: 0.95, plays: 2, bestMs: 200_000, at: 2 });
+    const c = mergeStoryBest(b, { quality: 0.5 }, 3);
+    expect(c.bestMs).toBe(200_000);
+  });
+});

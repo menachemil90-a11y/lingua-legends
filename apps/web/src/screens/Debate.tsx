@@ -1,5 +1,5 @@
 /** Debate Arena — private practice: opening, prepared opposition, rebuttal, closing. Transparent checklist only, never a grade. */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { DEBATE_TOPICS, type DebateTopic } from '@lingua/content';
 import { checkWriting, debateChecklist, type WritingReport } from '@lingua/learning';
 import { Icon } from '../art/icons';
@@ -41,6 +41,63 @@ function Report({ report }: { report: WritingReport }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Structure markers highlighted in model openings. Each kind has its own underline style + legend label. */
+const MARKERS: { kind: 'stance' | 'reason' | 'example' | 'concede' | 'answer' | 'close'; re: RegExp }[] = [
+  { kind: 'stance', re: /\b(In my opinion|I strongly believe|I believe|I would argue|I am convinced|From my point of view)\b/ },
+  { kind: 'concede', re: /\b(Some people argue|Some people say|It is true that|Admittedly|critics argue)\b/ },
+  { kind: 'answer', re: /\b([Hh]owever|[Nn]evertheless)\b/ },
+  { kind: 'example', re: /\b(For example|For instance)\b/ },
+  { kind: 'close', re: /\b(For these reasons|Therefore|To sum up|In conclusion)\b/ },
+  { kind: 'reason', re: /\b(because|since|which leads to)\b/ },
+];
+const MARKER_RE = new RegExp(MARKERS.map((m) => m.re.source).join('|'), 'g');
+
+function marked(text: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MARKER_RE)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push(text.slice(last, at));
+    const kind = MARKERS.find((k) => k.re.test(m[0]))?.kind ?? 'reason';
+    out.push(
+      <mark key={at} className={`mk mk--${kind}`}>
+        {m[0]}
+      </mark>,
+    );
+    last = at + m[0].length;
+  }
+  out.push(text.slice(last));
+  return out;
+}
+
+/** One possible strong opening for comparison — never a grade, never "the" right answer. */
+function ModelOpening({ topic, side }: { topic: DebateTopic; side: 'for' | 'against' }) {
+  const t = useT();
+  const other = side === 'for' ? 'against' : 'for';
+  return (
+    <section className="debate-model" data-testid="debate-model">
+      <strong>{t('debate.modelTitle')}</strong>
+      <p className="tiny muted">{t('debate.modelNote')}</p>
+      <ul className="mk-legend plain-list" aria-label={t('debate.modelLegend')}>
+        {(['stance', 'reason', 'example', 'concede', 'answer', 'close'] as const).map((k) => (
+          <li key={k}>
+            <mark className={`mk mk--${k}`}>{t(`debate.mk.${k}` as MessageKey)}</mark>
+          </li>
+        ))}
+      </ul>
+      <En as="p" className="debate-model__text">
+        {marked(topic.modelOpening[side])}
+      </En>
+      <details>
+        <summary className="small">{t('debate.modelOther')}</summary>
+        <En as="p" className="debate-model__text">
+          {marked(topic.modelOpening[other])}
+        </En>
+      </details>
+    </section>
   );
 }
 
@@ -182,6 +239,7 @@ function Workspace({ topic }: { topic: DebateTopic }) {
                 <strong>{t('debate.closing')}</strong>
                 <Report report={closingReport} />
               </details>
+              <ModelOpening topic={topic} side={side} />
               <Button icon="refresh" onClick={() => setStep('opening')}>
                 {t('debate.revise')}
               </Button>

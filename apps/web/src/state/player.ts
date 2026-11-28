@@ -13,8 +13,10 @@ import {
   isUnlocked,
   levelFromXp,
   VEHICLES,
+  mergeStoryBest,
   reachedMilestones,
   type BotTier,
+  type StoryBest,
   type JourneyMetric,
   type TacticId,
   type CefrLevel,
@@ -113,6 +115,9 @@ export interface PlayerState {
   cup: CupRun | null;
   cupTitles: number;
   debates: DebateRecord[];
+  /** Best result per Detective case, Escape Room and Real Life scenario (by content id). */
+  storyBest: Record<string, StoryBest>;
+  recordStory: (id: string, run: { quality: number; ms?: number }) => StoryBest;
   preferredTactic: TacticId;
   setTactic: (t: TacticId) => void;
   recordDebate: (rec: Omit<DebateRecord, 'at'>) => void;
@@ -209,6 +214,7 @@ function initial(): Omit<PlayerState, keyof PlayerActions> {
     cup: null,
     cupTitles: 0,
     debates: [],
+    storyBest: {},
     preferredTactic: 'balanced',
   };
 }
@@ -232,6 +238,7 @@ type PlayerActions = Pick<
   | 'recordCupResult'
   | 'endCup'
   | 'recordDebate'
+  | 'recordStory'
   | 'setTactic'
   | 'reset'
 >;
@@ -332,6 +339,11 @@ export const usePlayer = create<PlayerState>()(
         endCup: () => set({ cup: null }),
         setTactic: (tactic) => set({ preferredTactic: tactic }),
         recordDebate: (rec) => set({ debates: [...get().debates, { ...rec, at: Date.now() }].slice(-40) }),
+        recordStory: (id, run) => {
+          const best = mergeStoryBest(get().storyBest[id], run, Date.now());
+          set({ storyBest: { ...get().storyBest, [id]: best } });
+          return best;
+        },
         reset: () => set({ ...initial() }),
       };
     },
