@@ -162,7 +162,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb install -r apk/*.apk
-            node apps/mobile/scripts/emulator-smoke.mjs emulator-results || { adb logcat -d > emulator-results/logcat-full.txt 2>&1; exit 1; }
+            timeout 900 node apps/mobile/scripts/emulator-smoke.mjs emulator-results || { timeout 60 adb logcat -d > emulator-results/logcat-full.txt 2>&1; exit 1; }
+
+      - name: Show recorded device vitals and log excerpts
+        if: always()
+        run: |
+          tail -n 20 emulator-results/vitals.txt 2>/dev/null || true
+          grep -iE 'lingualegends|chromium|AndroidRuntime|FATAL|ANR|lowmemorykiller|lmkd|Watchdog' emulator-results/logcat-stream.txt 2>/dev/null | tail -n 80 || true
 
       - uses: actions/upload-artifact@v4
         if: always()

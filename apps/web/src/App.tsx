@@ -4,6 +4,7 @@ import { Button, Dialog, Loading, ToastHost, toast } from './design';
 import { applyDocumentSettings, useT, type MessageKey } from './i18n';
 import { useSettings } from './state/settings';
 import { useNav, installHistoryBridge, type Screen } from './state/nav';
+import { isNativeApp } from './native/platform';
 import { connection, useConnection } from './net/connection';
 import { sfx } from './audio/sfx';
 import { VisualCue } from './games/shared/components';
@@ -54,10 +55,10 @@ function prefetchLikelyScreens(): void {
     void loadPlay();
     void loadMatch();
     void loadLearning();
-    // Then warm the offline cache with everything else (the service worker caches each chunk),
-    // unless the user asked the browser to save data.
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (saveData) return;
+    // Then warm the offline cache with everything else (the service worker caches each chunk) —
+    // only on the website: the Android app already has every file locally, and weak devices
+    // (data-perf="lite", which includes save-data) should not parse the game engines up front.
+    if (isNativeApp() || document.documentElement.dataset.perf === 'lite') return;
     setTimeout(() => {
       void Promise.allSettled([
         loadOnline(),
