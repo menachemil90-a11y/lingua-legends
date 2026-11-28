@@ -3,6 +3,7 @@
  * Fully deterministic: no AI, no speech recognition.
  */
 import type { CefrLevel, ReviewStatus } from '@lingua/shared';
+import { EXTRA_CASES, EXTRA_SCENARIOS } from './storyExtra';
 
 export interface DialogueChoice {
   text: string;
@@ -428,6 +429,7 @@ export const REAL_LIFE_SCENARIOS: DialogueScenario[] = [
       { id: 'tend', line: 'Tamar moves on to the next person. Omer sends you the access link.', end: { en: 'You gave a clear update, asked for help and handled feedback professionally.', he: 'נתתם עדכון ברור, ביקשתם עזרה והתמודדתם עם משוב במקצועיות.' } },
     ],
   },
+  ...EXTRA_SCENARIOS,
 ];
 
 export interface CaseEvidence {
@@ -589,4 +591,5 @@ export const DETECTIVE_CASES: DetectiveCase[] = [
       he: 'הילה, שנפגעה מהפיטורים, יצרה חשבון חדש בטלפון שלה דקות אחרי ששלחה הודעה לחברה, ופרסמה ביקורת על ביקור שלא ייתכן שקרה — המסעדה סגורה בימי רביעי. הפלטפורמה הסירה את הביקורת, והבעלים בחרה בשיחה במקום בתביעה.',
     },
   },
+  ...EXTRA_CASES,
 ];

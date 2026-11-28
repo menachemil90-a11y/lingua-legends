@@ -18,12 +18,12 @@ CEFR A1–C2, Israeli 5-unit Bagrut preparation, and real authoritative multipla
 | Post-match screen — result, accuracy, XP, rank change, mistakes with English/Hebrew explanations, **“Practise my mistakes”** session (exact public items, or similar public items for server-only ranked questions) | ✅ |
 | Bagrut Academy — Module E/F/G, COBE speaking practice (timers + TTS listening), project planner, timed mock exams | ✅ (exam structure = unverified draft, see `docs/BAGRUT.md`) |
 | Adventure map — 5 regions, chapters, bosses, stars | ✅ |
-| **Escape Room** — 4 original illustrated rooms (A2/B1/B2/C1), choice/text/order puzzles, hints, relaxed or timed | ✅ solo, ✅ online co-op for 2–4 friends (server checks every answer; unranked) |
+| **Escape Room** — 5 original illustrated rooms (A2/B1/B2/C1/C1), choice/text/order puzzles, hints, relaxed or timed; best stars and fastest time per room | ✅ solo, ✅ online co-op for 2–4 friends in any room (server checks every answer; unranked) |
 | **English Conquest** — 12-island strategy map, 4 factions, answer questions for gold, recruit/fortify/attack/move | ✅ vs 1–3 labelled bots, ✅ online private rooms for 2–4 friends (authoritative server host, unranked) |
 | **Debate Arena** — 10 motions B1–C2; opening → the other side's prepared argument → rebuttal → their prepared closing → your closing; transparent 8-point checklist (not a grade, not AI), key vocabulary with Hebrew, debate history | ✅ private practice (AI feedback ⛔ needs approval; live debates between players are intentionally not offered — no free text between players) |
 | Listening lab — 20 listening items using free on-device browser text-to-speech; transcript hidden until answered | ✅ (falls back to reading when TTS is unavailable, and is then not counted as listening evidence) |
-| **Real Life** — 8 branching text conversations A2–C1 (airport, hotel, shop return, restaurant, support call, job interview, university office hours, tech stand-up) | ✅ text mode (speech recognition not enabled) |
-| **English Detective** — 4 cases (A2, B1, B2, C1): read evidence, answer shuffled questions, name who is responsible | ✅ |
+| **Real Life** — 10 branching text conversations A2–C1 (airport, hotel, shop return, restaurant, support call, job interview, university office hours, tech stand-up, doctor's visit, group-project negotiation); best stars per scenario | ✅ text mode (speech recognition not enabled) |
+| **English Detective** — 5 cases (A2, B1, B2, C1, C2): read evidence, answer shuffled questions, name who is responsible; best stars per case | ✅ |
 | **Tournaments** — offline Champion's Cup (3 knockout rounds vs labelled bots of rising strength) and friends' knockouts online (3–8 players, byes, automatic rounds, explainable tie-breaks, walkovers, server rewards) | ✅ cup offline, ✅ online locally (unranked) |
 | **Sound** — original procedural audio (Web Audio, no sound files): 29 cues incl. mode-specific ones (lock opening, island captured, rising combo, tournament advance, detective clue, milestone), three generative music themes (lobby, battle, mystery for Escape Room/Detective), a limiter against clipping; every important cue has a visual twin (icon + colour) and audio pauses while the app is in the background | ✅ |
 | Authoritative WebSocket server — auth, rooms, queues, ready check, reconnection, rematch, Elo ranking, friends, block/report, rate limits, replay protection, **server-computed XP/shards/achievements persisted per player** (`/api/me/wallet`) | ✅ locally (not deployed) |
@@ -95,7 +95,7 @@ WebSockets (Render / Koyeb / any VPS) + Supabase Free. Exact steps and environme
 - The exam structure in Bagrut Academy is a configurable draft pending verification against the official booklet.
 - All content is original but AI-drafted (`reviewStatus: 'ai-drafted'`) and must be reviewed by a teacher.
 - No AI writing feedback, no speech recognition (clearly labelled in the UI).
-- Content volume is still small (282 public items; a 120-item public ranked *development sample*; a 99-item private ranked pool delivered outside the repository) and must grow before release.
+- Content volume is still small (308 public items; a 120-item public ranked *development sample*; a 99-item private ranked pool delivered outside the repository) and must grow before release.
 - Online English Conquest and co-op Escape Room are private-room only and unranked.
 - Offline (vs bot) rewards are stored on the device only; only online-match rewards are server-verified.
 

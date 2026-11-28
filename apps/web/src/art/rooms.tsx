@@ -8,6 +8,7 @@ export const HOTSPOTS: Record<Theme, Partial<Record<EscapePuzzle['object'], { x:
   observatory: { logbook: { x: 30, y: 70 }, telescope: { x: 52, y: 38 }, desk: { x: 18, y: 64 }, 'door-panel': { x: 86, y: 50 } },
   station: { map: { x: 30, y: 26 }, radio: { x: 58, y: 70 }, note: { x: 84, y: 34 }, 'door-panel': { x: 86, y: 56 } },
   archive: { bookshelf: { x: 15, y: 38 }, map: { x: 45, y: 22 }, desk: { x: 47, y: 66 }, logbook: { x: 64, y: 60 }, chest: { x: 30, y: 80 }, 'door-panel': { x: 88, y: 52 } },
+  greenhouse: { note: { x: 20, y: 46 }, logbook: { x: 40, y: 64 }, desk: { x: 58, y: 64 }, chest: { x: 70, y: 82 }, 'door-panel': { x: 89, y: 52 } },
 };
 
 function Workshop() {
@@ -209,10 +210,96 @@ function Archive() {
   );
 }
 
+/** Glasshouse at night: iron-framed panes, moonlight, hanging plants, potting benches, a seed chest. */
+function Greenhouse() {
+  const leaves = (x: number, y: number, s: number, c: string) => (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M0 0 C-30 -20 -40 -60 -10 -80 C0 -50 10 -30 0 0 Z" fill={c} />
+      <path d="M0 0 C30 -24 46 -58 22 -86 C10 -54 2 -30 0 0 Z" fill={c} opacity=".85" />
+      <path d="M0 0 C-10 -30 -4 -70 6 -100 C14 -70 10 -30 0 0 Z" fill={c} opacity=".75" />
+    </g>
+  );
+  return (
+    <g>
+      <defs>
+        <linearGradient id="gh-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0b2a3a" />
+          <stop offset="1" stopColor="#0f3b36" />
+        </linearGradient>
+        <radialGradient id="gh-moon" cx="78%" cy="14%" r="40%">
+          <stop offset="0" stopColor="#e6fff6" stopOpacity=".5" />
+          <stop offset="1" stopColor="#e6fff6" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="gh-bench" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6b4a2e" />
+          <stop offset="1" stopColor="#3a2716" />
+        </linearGradient>
+      </defs>
+      <rect width="1000" height="560" fill="url(#gh-sky)" />
+      <rect width="1000" height="560" fill="url(#gh-moon)" />
+      <circle cx="780" cy="80" r="30" fill="#e6fff6" opacity=".8" />
+      {/* Iron frame and glass panes */}
+      {Array.from({ length: 11 }, (_, i) => (
+        <rect key={`v${i}`} x={i * 100} y="0" width="6" height="420" fill="#0a1a1c" opacity=".85" />
+      ))}
+      {[90, 200, 310].map((y) => (
+        <rect key={y} x="0" y={y} width="1000" height="5" fill="#0a1a1c" opacity=".85" />
+      ))}
+      <path d="M0 40 L500 -40 L1000 40" stroke="#0a1a1c" strokeWidth="10" fill="none" />
+      {Array.from({ length: 10 }, (_, i) => (
+        <path key={`g${i}`} d={`M${i * 100 + 14} 12 l40 70`} stroke="#bff7ff" strokeOpacity=".12" strokeWidth="6" />
+      ))}
+      {/* Floor tiles */}
+      <rect y="420" width="1000" height="140" fill="#14231f" />
+      {Array.from({ length: 10 }, (_, i) => (
+        <line key={i} x1={i * 110} y1="420" x2={i * 110 - 50} y2="560" stroke="#000" strokeOpacity=".3" strokeWidth="2" />
+      ))}
+      {/* Back plants */}
+      {leaves(80, 420, 1.3, '#1f5a46')}
+      {leaves(300, 420, 1.1, '#246b52')}
+      {leaves(640, 420, 1.4, '#1f5a46')}
+      {/* Window shelf with the orchid label */}
+      <rect x="120" y="230" width="170" height="12" rx="3" fill="url(#gh-bench)" />
+      <path d="M200 230 C190 200 196 180 206 170 C214 186 214 206 210 230 Z" fill="#2f6b4f" />
+      <circle cx="198" cy="178" r="9" fill="#f6d1ff" />
+      <circle cx="212" cy="190" r="7" fill="#f6d1ff" />
+      <rect x="170" y="246" width="60" height="34" rx="3" fill="#efe6cf" stroke="#9a8a62" strokeWidth="2" />
+      {/* Hanging pots */}
+      {[480, 560].map((x) => (
+        <g key={x}>
+          <line x1={x} y1="0" x2={x} y2="120" stroke="#0a1a1c" strokeWidth="3" />
+          <path d={`M${x - 26} 120 h52 l-8 32 h-36 z`} fill="#8a5a3a" />
+          <path d={`M${x - 20} 124 c-20 30 -16 60 -6 80 M${x + 18} 124 c16 34 10 58 4 74`} stroke="#3b8a64" strokeWidth="5" fill="none" />
+        </g>
+      ))}
+      {/* Potting benches: logbook (left) and memo (right) */}
+      <rect x="320" y="340" width="380" height="18" rx="4" fill="url(#gh-bench)" />
+      <rect x="336" y="358" width="14" height="62" fill="#3a2716" />
+      <rect x="670" y="358" width="14" height="62" fill="#3a2716" />
+      <rect x="370" y="312" width="70" height="28" rx="3" fill="#2a4a5a" stroke="#0a1a1c" strokeWidth="2" />
+      <rect x="376" y="316" width="58" height="20" rx="2" fill="#d6efe8" />
+      <rect x="540" y="316" width="80" height="24" rx="2" fill="#efe6cf" stroke="#9a8a62" strokeWidth="2" />
+      {[580, 610, 640].map((x) => (
+        <path key={x} d={`M${x - 14} 340 h28 l-4 -16 h-20 z`} fill="#8a5a3a" />
+      ))}
+      {leaves(470, 330, 0.5, '#3b8a64')}
+      {/* Seed chest */}
+      <rect x="640" y="440" width="120" height="74" rx="6" fill="url(#gh-bench)" stroke="#1d130a" strokeWidth="3" />
+      <rect x="640" y="440" width="120" height="20" rx="6" fill="#7a5634" />
+      <rect x="690" y="466" width="20" height="16" rx="3" fill="#c8a24a" />
+      {/* Sealed door with keypad */}
+      <rect x="820" y="150" width="140" height="270" rx="6" fill="#123a3a" stroke="#36e0b0" strokeWidth="5" opacity=".95" />
+      <line x1="890" y1="150" x2="890" y2="420" stroke="#36e0b0" strokeWidth="2" opacity=".6" />
+      <rect x="905" y="250" width="40" height="56" rx="4" fill="#06141a" stroke="#36e0b0" strokeWidth="2" />
+      {[0, 1, 2].map((r) => [0, 1].map((c) => <circle key={`${r}${c}`} cx={917 + c * 16} cy={264 + r * 14} r="4" fill="#36e0b0" opacity=".7" />))}
+    </g>
+  );
+}
+
 export function RoomScene({ theme }: { theme: Theme }) {
   return (
     <svg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" className="room-scene__art" aria-hidden="true">
-      {theme === 'workshop' ? <Workshop /> : theme === 'observatory' ? <Observatory /> : theme === 'archive' ? <Archive /> : <Station />}
+      {theme === 'workshop' ? <Workshop /> : theme === 'observatory' ? <Observatory /> : theme === 'archive' ? <Archive /> : theme === 'greenhouse' ? <Greenhouse /> : <Station />}
     </svg>
   );
 }

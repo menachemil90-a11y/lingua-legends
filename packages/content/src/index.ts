@@ -17,6 +17,7 @@ import { BAGRUT_ITEMS, LITERARY_TEXTS } from './bagrut';
 import { LISTENING_ITEMS } from './items/listening';
 import { EXTRA_ITEMS } from './items/extra';
 import { BATCH4_ITEMS } from './items/batch4';
+import { ADVANCED5_ITEMS } from './items/advanced5';
 
 export * from './bagrut';
 export * from './sets';
@@ -39,6 +40,7 @@ export const RAW_ITEMS: ContentItemInput[] = [
   ...LISTENING_ITEMS,
   ...EXTRA_ITEMS,
   ...BATCH4_ITEMS,
+  ...ADVANCED5_ITEMS,
 ];
 
 export const RAW_PASSAGES = [...PASSAGES, ...LITERARY_TEXTS];

@@ -14,11 +14,14 @@ export const SCENE_ICON: Record<string, IconName> = {
   'rl-support-call': 'phone',
   'rl-university': 'cap',
   'rl-standup': 'laptop',
+  'rl-doctor': 'heart',
+  'rl-group-project': 'users',
   // English Detective
   'case-missing-trophy': 'trophy',
   'case-silent-lab': 'flask',
   'case-wrong-cake': 'cake',
   'case-fake-review': 'star',
+  'case-edited-quote': 'pen',
   // Debate Arena
   'debate-uniforms': 'shirt',
   'debate-online-learning': 'laptop',

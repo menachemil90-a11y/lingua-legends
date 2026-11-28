@@ -84,6 +84,49 @@ export const PASSAGES: ReadingPassageInput[] = [
     ],
     bagrut: ['module-g'],
   },
+  {
+    id: 'p-dark-skies',
+    version: 1,
+    level: 'B2',
+    title: 'The Town That Turned Down Its Lights',
+    genre: 'report',
+    source: 'original',
+    reviewStatus: 'ai-drafted',
+    paragraphs: [
+      'Three years ago, the small hill town of Ein Shalev made an unusual decision: after midnight, most of its streetlights would be dimmed to a third of their brightness, and the lights in empty car parks would be switched off completely.',
+      'The main reason was money. Street lighting was one of the largest items on the town\'s electricity bill, and the council needed to cut costs without closing services. The savings turned out to be larger than expected — enough, according to the mayor, to pay for a new after-school programme.',
+      'There were other effects that nobody had planned for. Amateur astronomers began driving to the town from the coast, because for the first time in decades the Milky Way was clearly visible from the main square. Local guesthouses now offer "star nights", and a biology teacher reports that her students have recorded more owls and bats than in any previous year.',
+      'Not all residents are happy, however. Some older people say they no longer feel safe walking home late, and the police have received several complaints about dark pavements near the bus station. The council has promised to review the plan next year, but it insists that so far there is no evidence of an increase in crime.',
+    ],
+    glossary: [
+      { term: 'dim', he: 'לעמעם' },
+      { term: 'pavement', he: 'מדרכה' },
+      { term: 'amateur', he: 'חובב' },
+    ],
+    bagrut: ['module-f'],
+  },
+  {
+    id: 'p-machine-translation',
+    version: 1,
+    level: 'C2',
+    title: 'Why Learn a Language Your Phone Already Speaks?',
+    genre: 'opinion',
+    source: 'original',
+    reviewStatus: 'ai-drafted',
+    paragraphs: [
+      'It has become fashionable to predict the end of language learning. If a phone can translate a menu, a street sign or an entire conversation in a fraction of a second, the argument goes, why would anyone spend years memorising irregular verbs?',
+      'The argument is not absurd, and it deserves a fair hearing. For a tourist ordering lunch or a scientist skimming a foreign paper, translation software is a genuine gift, and to dismiss it as a gimmick would be both snobbish and inaccurate.',
+      'What the prediction overlooks, however, is what we actually do with language. We do not only exchange information; we joke, comfort, persuade and flirt, and in each case the meaning lies as much in timing, tone and shared reference as in the words themselves. A translated joke arrives, at best, a second too late; at worst, it arrives intact but no longer funny.',
+      'There is also the quieter matter of what learning does to the learner. Struggling to express an idea in another language forces us to notice how our own language frames the world — which distinctions it insists on, and which it lets us ignore. That kind of self-awareness cannot be downloaded.',
+      'None of this means that everyone must become fluent in several languages. It means that the question "Why learn a language?" was never really about information, and a machine that delivers information, however brilliantly, does not make the question disappear.',
+    ],
+    glossary: [
+      { term: 'gimmick', he: 'גימיק, תכסיס' },
+      { term: 'snobbish', he: 'סנובי, מתנשא' },
+      { term: 'frame', he: 'למסגר, לעצב תפיסה' },
+    ],
+    bagrut: ['module-g'],
+  },
 ];
 
 export const READING_ITEMS: ContentItemInput[] = [
@@ -106,4 +149,14 @@ export const READING_ITEMS: ContentItemInput[] = [
   q({ id: 'rd-cc-defenders', level: 'C1', cat: 'reading-inference', skill: 'reading', also: ['inference'], d: 4, passageId: 'p-cost-of-convenience', modes: [...READ], bagrut: ['module-g'], p: "How does the writer treat the defenders' arguments in paragraph 3?", ans: 'Acknowledges them as valid before continuing the argument', wrong: ['Rejects them as completely false', 'Ignores them entirely', 'Accepts them as the final conclusion'], en: "'These points deserve to be taken seriously' — the writer concedes before returning to the main claim.", he: 'These points deserve to be taken seriously — הכותב מודה בטיעוני הנגד לפני שהוא חוזר לטענתו.' }),
   q({ id: 'rd-cc-position', level: 'C1', cat: 'reading-inference', skill: 'reading', also: ['inference'], d: 4, passageId: 'p-cost-of-convenience', modes: [...READ], bagrut: ['module-g'], p: "Which statement best summarises the writer's position?", ans: 'Delivery should cost customers more, to reflect its real cost.', wrong: ['Delivery apps should be banned.', 'Riders should work fixed hours.', 'Restaurants should stop using delivery apps.'], en: "The conclusion: 'A modest delivery fee that reflected the true cost... would be considerably more honest.'", he: 'המסקנה: דמי משלוח שמשקפים את העלות האמיתית יהיו הוגנים יותר.' }),
   q({ id: 'rd-cc-tone', level: 'C1', cat: 'reading-inference', skill: 'inference', d: 5, passageId: 'p-cost-of-convenience', modes: [...READ], bagrut: ['module-g'], p: "The phrase 'everyone except the customer' is used to ___.", ans: 'highlight an unfair distribution of costs', wrong: ['praise customers for their choices', 'show that customers pay too much', 'suggest that the apps are dishonest'], en: 'It emphasises, with some irony, that the people who benefit most pay the least.', he: 'הביטוי מדגיש, באירוניה מסוימת, שמי שנהנה הכי הרבה משלם הכי מעט.' }),
+  // The Town That Turned Down Its Lights (B2)
+  q({ id: 'rd-ds-reason', level: 'B2', cat: 'reading-inference', skill: 'reading', d: 3, passageId: 'p-dark-skies', modes: [...READ], bagrut: ['module-f'], p: 'Why did Ein Shalev dim its streetlights in the first place?', ans: 'To reduce the cost of electricity', wrong: ['To attract astronomers to the town', 'To protect owls and bats', 'Because residents asked for darker streets'], en: "Paragraph 2: 'The main reason was money.' The other effects were not planned.", he: 'פסקה 2: The main reason was money. שאר התוצאות לא תוכננו.' }),
+  q({ id: 'rd-ds-unplanned', level: 'B2', cat: 'reading-inference', skill: 'inference', d: 3, passageId: 'p-dark-skies', modes: [...READ], bagrut: ['module-f'], p: "What do the 'star nights' at local guesthouses show?", ans: 'The darkness has created an unexpected benefit for tourism.', wrong: ['The council planned the project to bring tourists.', 'Guesthouses are against the new lighting.', 'Astronomers moved to the town permanently.'], en: "They appear in the paragraph about effects 'that nobody had planned for'.", he: "הן מופיעות בפסקה על תוצאות 'that nobody had planned for' — תועלת לא צפויה לתיירות." }),
+  q({ id: 'rd-ds-it', level: 'B2', cat: 'reading-inference', skill: 'reading', d: 4, passageId: 'p-dark-skies', modes: [...READ], bagrut: ['module-f'], p: "In paragraph 4, what does 'it' refer to in 'it insists that so far there is no evidence'?", ans: 'The council', wrong: ['The plan', 'The police', 'The bus station'], en: "'The council has promised to review the plan…, but it insists…' — 'it' refers back to the subject, the council.", he: "'The council has promised…, but it insists…' — it מתייחס לנושא המשפט, המועצה." }),
+  q({ id: 'rd-ds-balance', level: 'B2', cat: 'reading-inference', skill: 'inference', d: 4, passageId: 'p-dark-skies', modes: [...READ], bagrut: ['module-f'], p: 'How does the report present the decision overall?', ans: 'It describes clear benefits but also reports concerns that are still open.', wrong: ['It argues that the lights should be switched back on.', 'It presents the plan as a complete success with no problems.', 'It blames the police for the complaints.'], en: 'Paragraphs 2–3 give benefits; paragraph 4 begins with "however" and reports safety concerns and a future review.', he: 'פסקאות 2–3 מציגות יתרונות; פסקה 4 מתחילה ב-however ומדווחת על חששות ועל בדיקה עתידית.' }),
+  // Why Learn a Language Your Phone Already Speaks? (C2)
+  q({ id: 'rd-mt-para2', level: 'C2', cat: 'reading-inference', skill: 'inference', d: 5, passageId: 'p-machine-translation', modes: [...READ], bagrut: ['module-g'], p: 'What is the function of paragraph 2 in the writer\'s argument?', ans: 'It concedes that translation software has real value before the writer challenges the prediction.', wrong: ['It proves that translation software is a gimmick.', 'It gives the writer\'s final conclusion.', 'It describes how translation software works.'], en: "'The argument is not absurd, and it deserves a fair hearing' is a concession; 'however' in paragraph 3 turns to the counter-argument.", he: "'The argument is not absurd…' היא הודאה בצד השני; ה-however בפסקה 3 פונה לטיעון הנגד." }),
+  q({ id: 'rd-mt-joke', level: 'C2', cat: 'reading-inference', skill: 'inference', d: 5, passageId: 'p-machine-translation', modes: [...READ], bagrut: ['module-g'], p: "What point does the example of the translated joke illustrate?", ans: 'Meaning depends on timing and tone, not only on the words.', wrong: ['Jokes cannot be translated into any language.', 'Translation software is too slow to be useful.', 'People should stop telling jokes to foreigners.'], en: "The paragraph says meaning lies 'as much in timing, tone and shared reference as in the words'; the joke shows this.", he: "הפסקה אומרת שהמשמעות נמצאת 'as much in timing, tone and shared reference as in the words'; הבדיחה ממחישה זאת." }),
+  q({ id: 'rd-mt-download', level: 'C2', cat: 'reading-inference', skill: 'reading', also: ['inference'], d: 5, passageId: 'p-machine-translation', modes: [...READ], bagrut: ['module-g'], p: "'That kind of self-awareness cannot be downloaded' suggests that…", ans: 'some benefits of learning come only from the effort of learning itself.', wrong: ['self-awareness apps are not yet available.', 'translation software will improve with time.', 'learners should avoid using their phones.'], en: 'The writer contrasts information you can obtain instantly with understanding that grows from struggling to express ideas.', he: 'הכותב מנגיד מידע שאפשר לקבל מיד לבין הבנה שצומחת מהמאמץ לבטא רעיונות.' }),
+  q({ id: 'rd-mt-thesis', level: 'C2', cat: 'reading-inference', skill: 'reading', d: 5, passageId: 'p-machine-translation', modes: [...READ], bagrut: ['module-g'], p: "Which sentence best expresses the writer's overall view?", ans: 'Translation tools are useful, but they do not remove the reasons for learning languages.', wrong: ['Everyone should become fluent in several languages.', 'Translation tools will soon make language learning unnecessary.', 'Language learning is only useful for tourists and scientists.'], en: "The final paragraph: learning 'was never really about information', so the machine 'does not make the question disappear'. It also rejects the idea that everyone must be fluent.", he: "הפסקה האחרונה: הלמידה 'was never really about information', ולכן המכונה 'does not make the question disappear'. היא גם דוחה את הרעיון שכולם חייבים להיות שוטפים." }),
 ];

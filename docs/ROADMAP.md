@@ -64,5 +64,8 @@ Status as of development session 2 (2026-11-27).
 - [x] Word Battle tactics (4 styles) balanced by bot simulation
 - [x] Sound design pass: mode-specific cues, mystery music theme, limiter, visual twins for every important cue, background suspend
 - [x] Content batch 4: 36 general items (6 per level), 10 sentence puzzles, 8 listening items (282 public items)
+- [x] Content batch 5: 18 advanced 5-unit items (B2–C2), 2 reading passages (B2, C2) with 8 questions, 2 Real Life scenarios, a C2 Detective case, a C1 Escape Room with new art (308 public items)
+- [x] Story-mode progression: stars and best times per case, room and scenario
+- [x] Debate Arena model openings (20, one per side) with highlighted structure
 - [ ] Android packaging (TWA/Capacitor) from the PWA
 - [ ] Analytics for `docs/METRICS.md` (privacy-preserving, opt-in where required)
