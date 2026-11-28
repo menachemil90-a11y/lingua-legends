@@ -4,7 +4,7 @@ import { BRACKET_LEVELS, BRACKETS, bracketForLevel, QUEUE_MODE_IDS, type Bracket
 import { recommendedLevel } from '@lingua/learning';
 import { Icon } from '../art/icons';
 import { Hero } from '../art/Art';
-import { BotBadge, Button, Chip, Panel, Segmented, StateMessage, toast } from '../design';
+import { BotBadge, Button, Chip, Panel, Segmented, StateMessage, copyText, toast } from '../design';
 import { useT, type MessageKey } from '../i18n';
 import { sfx } from '../audio/sfx';
 import { CUP_ROUNDS, cupRound, cupStatus, usePlayer } from '../state/player';
@@ -234,7 +234,7 @@ function Friends({ initialCode }: { initialCode?: string }) {
           <strong className="display en num" data-testid="tournament-code">
             {tour.code}
           </strong>
-          <Button size="sm" icon="share" onClick={() => void navigator.clipboard?.writeText(inviteUrl).then(() => toast(t('common.copied'), 'good'))}>
+          <Button size="sm" icon="share" onClick={() => void copyText(inviteUrl, { copied: t('common.copied'), failed: t('common.copyFailed', { text: inviteUrl }) })}>
             {t('room.shareLink')}
           </Button>
         </div>

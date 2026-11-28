@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { DEBATE_TOPICS, type DebateTopic } from '@lingua/content';
 import { checkWriting, debateChecklist, type WritingReport } from '@lingua/learning';
 import { Icon } from '../art/icons';
-import { Button, Chip, En, He, Panel, ProgressBar, Segmented, TileArt, toast } from '../design';
+import { Button, Chip, En, He, Panel, ProgressBar, Segmented, TileArt, copyText } from '../design';
 import { SCENE_ICON } from '../art/sceneIcons';
 import { useT, useLang, type MessageKey } from '../i18n';
 import { usePlayer } from '../state/player';
@@ -250,7 +250,7 @@ function Workspace({ topic }: { topic: DebateTopic }) {
               <ul className="plain-list">
                 {topic.phrases.map((p) => (
                   <li key={p}>
-                    <button type="button" className="chip" onClick={() => { void navigator.clipboard?.writeText(p.replace('…', '').trim()); toast(t('common.copied'), 'good'); }}>
+                    <button type="button" className="chip" onClick={() => void copyText(p.replace('…', '').trim(), { copied: t('common.copied'), failed: t('common.copyFailed', { text: p.replace('…', '').trim() }) })}>
                       <En>{p}</En>
                     </button>
                   </li>

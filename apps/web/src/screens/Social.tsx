@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { BRACKETS, ONLINE_MODE_IDS, QUEUE_MODE_IDS, currentSeason, type Bracket, type OnlineModeId } from '@lingua/shared';
 import { RankEmblem } from '../art/Art';
-import { Button, Chip, Dialog, Loading, Panel, Segmented, StateMessage, toast } from '../design';
+import { Button, Chip, Dialog, Loading, Panel, Segmented, StateMessage, copyText, toast } from '../design';
 import { useT, type MessageKey } from '../i18n';
 import { useNav } from '../state/nav';
 import { fetchLeaderboard, type LeaderboardRow } from '../net/api';
@@ -126,7 +126,7 @@ export function Friends() {
           <strong className="display en friend-code" data-testid="friend-code">
             {friendCode ?? '…'}
           </strong>
-          <Button size="sm" icon="copy" onClick={() => friendCode && void navigator.clipboard?.writeText(friendCode).then(() => toast(t('common.copied'), 'good'))}>
+          <Button size="sm" icon="copy" onClick={() => friendCode && void copyText(friendCode, { copied: t('common.copied'), failed: t('common.copyFailed', { text: friendCode }) })}>
             {t('common.copy')}
           </Button>
           <p className="tiny muted" style={{ marginTop: 8 }}>
@@ -142,7 +142,7 @@ export function Friends() {
               if (/^[A-Z0-9]{8}$/.test(c)) {
                 connection.send({ type: 'FRIEND_REQUEST', friendCode: c });
                 setCode('');
-              }
+              } else toast(t('friends.badCode'), 'bad');
             }}
           >
             <input className="input en" placeholder={t('friends.codePlaceholder')} value={code} maxLength={8} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label={t('friends.add')} />

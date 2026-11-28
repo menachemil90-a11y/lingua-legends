@@ -384,3 +384,38 @@ export function Stars({ n, label }: { n: number; label: string }) {
     </span>
   );
 }
+
+/**
+ * Copy text with feedback. Uses the Clipboard API, falls back to a hidden textarea, and when both
+ * are blocked (permissions, insecure context) shows the text so the player can copy it by hand.
+ */
+export async function copyText(text: string, labels: { copied: string; failed: string }): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      toast(labels.copied, 'good');
+      return true;
+    }
+  } catch {
+    // Fall through to the legacy path.
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (ok) {
+      toast(labels.copied, 'good');
+      return true;
+    }
+  } catch {
+    // Fall through to the manual message.
+  }
+  toast(labels.failed, 'bad');
+  return false;
+}

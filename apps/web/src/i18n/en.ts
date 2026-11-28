@@ -25,6 +25,7 @@ export const en = {
   'common.seconds': '{n}s',
   'common.minutes': '{n} min',
   'common.copy': 'Copy',
+  'common.copyFailed': 'Copying is blocked here — select and copy it yourself: {text}',
   'common.copied': 'Copied!',
   'common.share': 'Share',
   'common.done': 'Done',
@@ -293,6 +294,7 @@ export const en = {
 
   'friends.title': 'Friends',
   'friends.yourCode': 'Your friend code',
+  'friends.badCode': 'A friend code has 8 letters and numbers.',
   'friends.add': 'Add friend',
   'friends.codePlaceholder': 'Enter an 8-character code',
   'friends.requests': 'Friend requests',

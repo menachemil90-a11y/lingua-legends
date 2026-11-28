@@ -27,6 +27,7 @@ export const he: Record<MessageKey, string> = {
   'common.seconds': '{n} שנ׳',
   'common.minutes': '{n} דק׳',
   'common.copy': 'העתקה',
+  'common.copyFailed': 'ההעתקה חסומה כאן — סמנו והעתיקו בעצמכם: {text}',
   'common.copied': 'הועתק!',
   'common.share': 'שיתוף',
   'common.done': 'סיום',
@@ -295,6 +296,7 @@ export const he: Record<MessageKey, string> = {
 
   'friends.title': 'חברים',
   'friends.yourCode': 'קוד החבר שלך',
+  'friends.badCode': 'קוד חבר מורכב מ-8 אותיות ומספרים.',
   'friends.add': 'הוספת חבר',
   'friends.codePlaceholder': 'הזינו קוד בן 8 תווים',
   'friends.requests': 'בקשות חברות',

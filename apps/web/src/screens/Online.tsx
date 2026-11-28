@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { isQueueMode, type Bracket, type OnlineModeId } from '@lingua/shared';
 import { Hero } from '../art/Art';
-import { Button, Chip, Panel, StateMessage, toast } from '../design';
+import { Button, Chip, Panel, StateMessage, copyText, toast } from '../design';
 import { useLang, useT, type MessageKey } from '../i18n';
 import { useNav } from '../state/nav';
 import { connection, useConnection } from '../net/connection';
@@ -186,7 +186,7 @@ export function Online({
                   size="sm"
                   icon="copy"
                   onClick={() => {
-                    void navigator.clipboard?.writeText(room.code).then(() => toast(t('common.copied'), 'good'));
+                    void copyText(room.code, { copied: t('common.copied'), failed: t('common.copyFailed', { text: room.code }) });
                   }}
                 >
                   {t('common.copy')}
@@ -196,7 +196,7 @@ export function Online({
                   icon="share"
                   onClick={() => {
                     if (navigator.share) void navigator.share({ title: 'Lingua Legends', text: t('friends.invited', { name: '', mode: t(`mode.${room.mode}` as MessageKey) }), url: inviteUrl }).catch(() => {});
-                    else void navigator.clipboard?.writeText(inviteUrl).then(() => toast(t('common.copied'), 'good'));
+                    else void copyText(inviteUrl, { copied: t('common.copied'), failed: t('common.copyFailed', { text: inviteUrl }) });
                   }}
                 >
                   {t('room.shareLink')}

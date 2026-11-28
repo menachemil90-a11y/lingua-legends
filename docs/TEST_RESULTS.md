@@ -1,4 +1,4 @@
-# Test results — 2026-11-27 (development session 2)
+# Test results — 2026-11-28 (development session 3)
 
 All commands were executed in the development container (Node 22, pnpm 10, PostgreSQL 16, Chromium via Playwright 1.63).
 
@@ -6,7 +6,7 @@ All commands were executed in the development container (Node 22, pnpm 10, Postg
 | --- | --- | --- |
 | Lint | `pnpm lint` | ✅ 0 problems |
 | Type checking | `pnpm typecheck` | ✅ all 5 packages |
-| Unit + integration tests | `pnpm test` | ✅ 21 files, 127 tests |
+| Unit + integration tests | `pnpm test` | ✅ 21 files, 128 tests |
 | Content validation | `pnpm content:validate` | ✅ 308 public items (A1 31, A2 30, B1 30, B2 36, C1 37, C2 32 general; 32 sentence; 32 race; 28 reading in 8 passages; 20 listening; 10 sets; 15 open tasks; 5 escape rooms; 10 Real Life scenarios; 5 Detective cases) + 120-item ranked **development sample** (public; 34/35/30 option items + 21 sentence puzzles). The 99-item private pool is validated with `pnpm ranked:validate` outside git |
 | Production build | `pnpm build` | ✅ web (`apps/web/dist`) + server (`apps/server/dist/index.js`) |
 | Database migrations + RLS | `pnpm db:test` | ✅ "ALL RLS TESTS PASSED"; seed of 308 public items applied |
@@ -58,6 +58,25 @@ and Detective/Real Life did not feed the learning engine (now they record eviden
 ## Performance and offline check (session 2)
 Production build with the service worker at 360 px: after the idle warm-up, the network was switched off and two screens
 that had never been opened (Escape Room, a Word Battle match with Phaser) loaded and worked. Initial JS: 86 kB gzip (+ React 60 kB).
+
+## Final QA (session 3, production build)
+- **Screen sweep:** all 27 flows (every screen and mode, both Detective/Escape samples, every Real Life scenario to the end)
+  at 360 px touch and 1366 px: no page errors, no element outside the screen.
+- **Button crawler:** every visible button on 17 screens (lobby, play, practice, profile, settings, customize, leaderboard,
+  friends, Bagrut, adventure, tournaments, mode picker, Debate/Detective/Real Life/Escape lists, Conquest setup) clicked from
+  the same saved state, reporting buttons with no visible effect or with errors. Found and fixed: copying a friend code /
+  room code / invite link threw an unhandled error where the clipboard is blocked (now falls back and, if still blocked,
+  shows the text to copy by hand); "Add friend" with an invalid code did nothing (now explains the format). Remaining
+  "no effect" clicks were options that were already selected, a file download (data export) and an external link.
+- **RTL:** on 11 screens every visible all-English text of three or more words renders left-to-right.
+- **Performance (emulated Pixel 7):** first/largest contentful paint 0.34 s; with 4× CPU slowdown and fast 3G 1.76 s.
+  Initial JS ≈ 150 kB gzip (lobby; every other screen is a lazy chunk). The animated lobby held ≈ 48 fps in headless
+  Chromium without a GPU, also with the slowed CPU. Lite mode verified: with `deviceMemory = 1 GB` the scene is still
+  (`data-perf="lite"`, no backdrop animation, no motes); with 8 GB it animates.
+- **Security:** `pnpm audit --prod` → no known vulnerabilities; tracked files contain no keys, tokens or private pools;
+  `pnpm bundle:check` passes (also against the private pool) and fails on planted leaks; the server image runs as a
+  non-root user and refuses to start in production without `SERVER_SECRET`.
+- **Docker:** the server image builds and runs (see HANDOFF §2).
 
 ## Not tested (requires external services)
 Supabase Auth/magic links, `SupabaseStore` against a live project (including `wallets`/`user_achievements` writes), deployed hosting,
