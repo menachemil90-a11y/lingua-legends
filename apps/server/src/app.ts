@@ -328,7 +328,7 @@ export async function startServer(cfg: Config, store: ServerStore, port = cfg.PO
         if (matches.isBusy(playerId)) return fail(ERROR_CODES.INVALID_STATE, 'Already in a match');
         if (tournaments.isActive(playerId)) return fail(ERROR_CODES.INVALID_STATE, 'You are in a tournament');
         matchmaker.leave(playerId);
-        rooms.create(playerId, msg.mode, msg.bracket);
+        rooms.create(playerId, msg.mode, msg.bracket, msg.escapeRoomId);
         return;
       case 'ROOM_JOIN':
         if (matches.isBusy(playerId)) return fail(ERROR_CODES.INVALID_STATE, 'Already in a match');

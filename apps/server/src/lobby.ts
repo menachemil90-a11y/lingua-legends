@@ -1,6 +1,7 @@
 /** Matchmaking queues and private rooms. */
 import { randomInt } from 'node:crypto';
 import { currentSeason, matchmakingWindow, newRatingState, randomCode, type Bracket, type OnlineModeId } from '@lingua/shared';
+import { escapeRoomById } from '@lingua/content';
 import type { Hub } from './hub';
 import type { MatchManager } from './matches';
 import type { ServerStore } from './store/types';
@@ -98,6 +99,8 @@ interface Room {
   code: string;
   mode: OnlineModeId;
   bracket: Bracket;
+  /** Co-op Escape Room chosen by the host (validated against the catalog). */
+  escapeRoomId?: string;
   hostId: string;
   members: string[];
   status: 'open' | 'in-match' | 'closed';
@@ -122,11 +125,22 @@ export class Rooms {
     this.timer = setInterval(() => this.sweep(), 30_000);
   }
 
-  create(playerId: string, mode: OnlineModeId, bracket: Bracket): Room {
+  create(playerId: string, mode: OnlineModeId, bracket: Bracket, escapeRoomId?: string): Room {
     this.leave(playerId);
     let code = randomCode(6, cryptoRandom);
     while (this.rooms.has(code)) code = randomCode(6, cryptoRandom);
-    const room: Room = { code, mode, bracket, hostId: playerId, members: [playerId], status: 'open', expiresAt: Date.now() + this.ttlMs };
+    // Only a real catalog room, and only for Escape Room co-op; anything else is ignored.
+    const escape = mode === 'escape-room' ? escapeRoomById(escapeRoomId) : undefined;
+    const room: Room = {
+      code,
+      mode,
+      bracket,
+      ...(escape ? { escapeRoomId: escape.id } : {}),
+      hostId: playerId,
+      members: [playerId],
+      status: 'open',
+      expiresAt: Date.now() + this.ttlMs,
+    };
     this.rooms.set(code, room);
     this.byPlayer.set(playerId, code);
     this.broadcast(room);
@@ -167,7 +181,7 @@ export class Rooms {
     this.broadcast(room);
     const members = room.members.slice();
     this.close(room);
-    await this.matches.create({ playerIds: members, mode: room.mode, queue: 'private', bracket: room.bracket });
+    await this.matches.create({ playerIds: members, mode: room.mode, queue: 'private', bracket: room.bracket, ...(room.escapeRoomId ? { escapeRoomId: room.escapeRoomId } : {}) });
   }
 
   leave(playerId: string): void {
@@ -198,6 +212,7 @@ export class Rooms {
       members: room.members.map((m) => this.hub.publicPlayer(m)),
       status,
       capacity: roomCapacity(room.mode),
+      ...(room.escapeRoomId ? { escapeRoomId: room.escapeRoomId } : {}),
       expiresAt: room.expiresAt,
     };
   }

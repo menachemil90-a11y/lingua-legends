@@ -104,7 +104,7 @@ function ScreenFor({ s }: { s: Screen }) {
     case 'sentence-practice':
       return <SentencePracticeScreen {...(s.levels ? { startLevels: s.levels } : {})} />;
     case 'online':
-      return <Online mode={s.mode} flow={s.flow} bracket={s.bracket} {...(s.queue ? { queue: s.queue } : {})} {...(s.roomCode ? { roomCode: s.roomCode } : {})} />;
+      return <Online mode={s.mode} flow={s.flow} bracket={s.bracket} {...(s.queue ? { queue: s.queue } : {})} {...(s.roomCode ? { roomCode: s.roomCode } : {})} {...(s.escapeRoomId ? { escapeRoomId: s.escapeRoomId } : {})} />;
     case 'profile':
       return <Profile />;
     case 'leaderboard':

@@ -79,7 +79,14 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('QUEUE_JOIN'), ...base, mode: queueModeSchema, queue: queueKindSchema, bracket: bracketSchema }),
   z.object({ type: z.literal('QUEUE_LEAVE'), ...base }),
-  z.object({ type: z.literal('ROOM_CREATE'), ...base, mode: modeSchema, bracket: bracketSchema }),
+  z.object({
+    type: z.literal('ROOM_CREATE'),
+    ...base,
+    mode: modeSchema,
+    bracket: bracketSchema,
+    /** Escape Room co-op only: the room the friends want to play (checked against the catalog by the server). */
+    escapeRoomId: z.string().regex(/^escape-[a-z0-9-]{1,40}$/).optional(),
+  }),
   z.object({ type: z.literal('ROOM_JOIN'), ...base, code: z.string().regex(/^[A-Z0-9]{6}$/) }),
   z.object({ type: z.literal('ROOM_LEAVE'), ...base }),
   /** Host starts a room early (Grammar Race rooms hold up to 4 racers). */
@@ -324,6 +331,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     status: z.enum(['open', 'in-match', 'closed']),
     capacity: z.number(),
     expiresAt: z.number(),
+    escapeRoomId: z.string().optional(),
   }),
   z.object({
     type: z.literal('MATCH_FOUND'),

@@ -3,13 +3,34 @@ import { useEffect, useRef, useState } from 'react';
 import { isQueueMode, type Bracket, type OnlineModeId } from '@lingua/shared';
 import { Hero } from '../art/Art';
 import { Button, Chip, Panel, StateMessage, toast } from '../design';
-import { useT, type MessageKey } from '../i18n';
+import { useLang, useT, type MessageKey } from '../i18n';
 import { useNav } from '../state/nav';
 import { connection, useConnection } from '../net/connection';
 import { quickPlayParams } from './Lobby';
+import { escapeRoomById } from '@lingua/content';
 
-export function Online({ mode, flow, queue, bracket, roomCode }: { mode: OnlineModeId; flow: 'queue' | 'room'; queue?: 'ranked' | 'casual'; bracket: Bracket; roomCode?: string }) {
+function escapeTitle(id: string, lang: string): string {
+  const r = escapeRoomById(id);
+  return r ? (lang === 'he' ? r.titleHe : r.title) : id;
+}
+
+export function Online({
+  mode,
+  flow,
+  queue,
+  bracket,
+  roomCode,
+  escapeRoomId,
+}: {
+  mode: OnlineModeId;
+  flow: 'queue' | 'room';
+  queue?: 'ranked' | 'casual';
+  bracket: Bracket;
+  roomCode?: string;
+  escapeRoomId?: string;
+}) {
   const t = useT();
+  const lang = useLang();
   const back = useNav((s) => s.back);
   const replace = useNav((s) => s.replace);
   const status = useConnection((s) => s.status);
@@ -115,11 +136,16 @@ export function Online({ mode, flow, queue, bracket, roomCode }: { mode: OnlineM
         <Button variant="ghost" icon="back" aria-label={t('common.back')} onClick={leave} />
         <h1 className="page__title">{t('room.title')}</h1>
         <Chip>{t(`mode.${room?.mode ?? mode}` as MessageKey)}</Chip>
+        {(room?.escapeRoomId ?? escapeRoomId) && (
+          <Chip tone="gold" icon="lock">
+            {escapeTitle(room?.escapeRoomId ?? escapeRoomId!, lang)}
+          </Chip>
+        )}
       </div>
       {!room ? (
         <div className="grid-auto">
           <Panel title={t('room.create')}>
-            <Button variant="primary" size="lg" icon="plus" disabled={status !== 'connected'} onClick={() => connection.send({ type: 'ROOM_CREATE', mode, bracket })} data-testid="create-room">
+            <Button variant="primary" size="lg" icon="plus" disabled={status !== 'connected'} onClick={() => connection.send({ type: 'ROOM_CREATE', mode, bracket, ...(escapeRoomId ? { escapeRoomId } : {}) })} data-testid="create-room">
               {t('room.create')}
             </Button>
           </Panel>

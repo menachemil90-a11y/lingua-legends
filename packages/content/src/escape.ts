@@ -287,6 +287,11 @@ export function escapeRoomForBracket(bracket: Bracket): EscapeRoom {
   return ESCAPE_ROOMS.find((r) => r.id === ESCAPE_ROOM_FOR_BRACKET[bracket]) ?? ESCAPE_ROOMS[0]!;
 }
 
+/** A room by id (used when friends pick a specific room for co-op play). */
+export function escapeRoomById(roomId: string | undefined): EscapeRoom | undefined {
+  return roomId ? ESCAPE_ROOMS.find((r) => r.id === roomId) : undefined;
+}
+
 export function bracketForEscapeRoom(roomId: string): Bracket {
   return (Object.entries(ESCAPE_ROOM_FOR_BRACKET).find(([, id]) => id === roomId)?.[0] as Bracket | undefined) ?? 'foundation';
 }

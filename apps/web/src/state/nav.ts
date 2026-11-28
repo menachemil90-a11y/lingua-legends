@@ -32,7 +32,7 @@ export type Screen =
   | { id: 'play'; mode?: GameModeId }
   | { id: 'match'; params: LocalMatchParams | OnlineMatchParams }
   | { id: 'sentence-practice'; levels?: CefrLevel[] }
-  | { id: 'online'; mode: OnlineModeId; flow: 'queue' | 'room'; queue?: 'ranked' | 'casual'; bracket: Bracket; roomCode?: string }
+  | { id: 'online'; mode: OnlineModeId; flow: 'queue' | 'room'; queue?: 'ranked' | 'casual'; bracket: Bracket; roomCode?: string; escapeRoomId?: string }
   | { id: 'profile' }
   | { id: 'leaderboard' }
   | { id: 'friends' }

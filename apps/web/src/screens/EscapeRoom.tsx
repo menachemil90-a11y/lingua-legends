@@ -388,7 +388,7 @@ export function EscapeRoomScreen({ roomId }: { roomId?: string }) {
         <p className="small muted">{t('escape.coopNote')}</p>
         <div className="row">
           {ESCAPE_ROOMS.map((r) => (
-            <Button key={r.id} size="sm" variant="secondary" icon="users" onClick={() => go({ id: 'online', mode: 'escape-room', flow: 'room', bracket: bracketForEscapeRoom(r.id) })} data-testid={`escape-coop-${r.id}`}>
+            <Button key={r.id} size="sm" variant="secondary" icon="users" onClick={() => go({ id: 'online', mode: 'escape-room', flow: 'room', bracket: bracketForEscapeRoom(r.id), escapeRoomId: r.id })} data-testid={`escape-coop-${r.id}`}>
               {lang === 'he' ? r.titleHe : r.title} · {r.level}
             </Button>
           ))}

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RunningServer } from '../src/app';
 import { guestToken, testServer, TestClient } from './helpers';
-import { escapeRoomForBracket } from '@lingua/content';
+import { ESCAPE_ROOM_FOR_BRACKET, escapeRoomById, escapeRoomForBracket } from '@lingua/content';
 import type { EscapeAnswer } from '@lingua/shared';
 
 let server: RunningServer;
@@ -285,6 +285,32 @@ describe('co-op Escape Room', () => {
     expect(end.ranked).toBe(false);
     expect(end.outcomes.every((o) => o.result === 'win')).toBe(true);
     expect(end.shardsEarned).toBeGreaterThan(0);
+  }, 30_000);
+
+  it('plays the room the host picked; unknown or misplaced room ids are ignored', async () => {
+    const a = await client('Noa');
+    const b = await client('Tal');
+    // A made-up room id, and a room id on a non-escape mode, never reach a match.
+    a.send({ type: 'ROOM_CREATE', mode: 'escape-room', bracket: 'core', escapeRoomId: 'escape-not-real' });
+    expect((await a.waitFor('ROOM_STATE', (m) => m.members.length === 1)).escapeRoomId).toBeUndefined();
+    a.send({ type: 'ROOM_CREATE', mode: 'word-battle', bracket: 'core', escapeRoomId: 'escape-observatory' });
+    expect((await a.waitFor('ROOM_STATE', (m) => m.mode === 'word-battle')).escapeRoomId).toBeUndefined();
+    // The observatory is not any bracket's default room, so solving one of its locks proves it was chosen.
+    a.send({ type: 'ROOM_CREATE', mode: 'escape-room', bracket: 'core', escapeRoomId: 'escape-observatory' });
+    const room = await a.waitFor('ROOM_STATE', (m) => m.mode === 'escape-room' && m.escapeRoomId === 'escape-observatory');
+    b.send({ type: 'ROOM_JOIN', code: room.code });
+    expect((await b.waitFor('ROOM_STATE', (m) => m.members.length === 2)).escapeRoomId).toBe('escape-observatory');
+    a.send({ type: 'ROOM_START' });
+    const found = await a.waitFor('MATCH_FOUND');
+    for (const p of [a, b]) p.send({ type: 'READY', matchId: found.matchId });
+    await b.waitFor('MATCH_START');
+    await new Promise((r) => setTimeout(r, 3300));
+    const obs = escapeRoomById('escape-observatory')!;
+    expect(Object.values(ESCAPE_ROOM_FOR_BRACKET)).not.toContain(obs.id);
+    const p1 = obs.puzzles[0]!;
+    const answer: EscapeAnswer = p1.kind === 'choice' ? { kind: 'choice', index: p1.answer } : p1.kind === 'text' ? { kind: 'text', text: p1.accepted[0]! } : { kind: 'order', order: p1.steps };
+    a.send({ type: 'ESCAPE_ACTION', matchId: found.matchId, action: { type: 'answer', puzzleId: p1.id, answer } });
+    await b.waitFor('PLAYER_STATE', (m) => m.state.mode === 'escape-room' && m.state.solved.some((x) => x.puzzleId === p1.id));
   }, 30_000);
 });
 

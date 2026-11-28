@@ -34,7 +34,7 @@ import {
 import type { Hub } from './hub';
 import type { ServerStore, ServerLearningEvent } from './store/types';
 import { questionSource } from './content/sources';
-import { escapeRoomForBracket } from '@lingua/content';
+import { escapeRoomById, escapeRoomForBracket } from '@lingua/content';
 
 export type MatchQueue = 'ranked' | 'casual' | 'private';
 
@@ -56,6 +56,8 @@ interface LiveMatch {
   isRematch: boolean;
   /** Word Battle tactics chosen during the ready check (visible to both players once the match starts). */
   tactics: Record<string, TacticId>;
+  /** Co-op Escape Room picked for a private room. */
+  escapeRoomId?: string;
 }
 
 export interface MatchOptions {
@@ -64,6 +66,7 @@ export interface MatchOptions {
   queue: MatchQueue;
   bracket: Bracket;
   isRematch?: boolean;
+  escapeRoomId?: string;
 }
 
 export class MatchManager {
@@ -130,6 +133,7 @@ export class MatchManager {
       learning: [],
       isRematch: !!o.isRematch,
       tactics: {},
+      ...(o.escapeRoomId ? { escapeRoomId: o.escapeRoomId } : {}),
     };
     this.matches.set(id, m);
     for (const pid of o.playerIds) {
@@ -211,7 +215,7 @@ export class MatchManager {
           : m.mode === 'english-conquest'
             ? new ConquestHost(deps)
             : m.mode === 'escape-room'
-              ? new EscapeCoopHost(deps, escapeRoomForBracket(m.bracket))
+              ? new EscapeCoopHost(deps, escapeRoomById(m.escapeRoomId) ?? escapeRoomForBracket(m.bracket))
               : new WordBattleHost(deps);
     // Players who are offline at start count as disconnected.
     for (const p of m.players) if (!this.hub.isOnline(p.playerId)) m.host.setConnected(p.playerId, false);
@@ -384,6 +388,7 @@ export class MatchManager {
         queue: m.queue === 'ranked' ? 'casual' : m.queue,
         bracket: m.bracket,
         isRematch: true,
+        ...(m.escapeRoomId ? { escapeRoomId: m.escapeRoomId } : {}),
       });
       this.broadcast(m, { type: 'REMATCH_STATE', matchId, requestedBy: [...m.rematch], newMatchId: newId });
     }
